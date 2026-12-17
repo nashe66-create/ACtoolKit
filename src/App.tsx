@@ -119,7 +119,10 @@ export default function App() {
   async function importWorkbook() {
     if (!supabase || !file || !rows.length) return;
     setImportBusy(true); setParseError(""); setImportResult(null);
-    const { data, error } = await supabase.functions.invoke("import-ac-quick-selector", { body: { rows } });
+    const fileBytes = await file.arrayBuffer();
+    const digest = await crypto.subtle.digest("SHA-256", fileBytes);
+    const sourceFingerprint = Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
+    const { data, error } = await supabase.functions.invoke("import-ac-quick-selector", { body: { rows, source_fingerprint: sourceFingerprint } });
     if (error) {
       const detail = data?.error || error.message;
       setParseError(detail);
@@ -175,7 +178,7 @@ export default function App() {
       </section>}
       {section === "Import workbook" && <section className="panel">
         <h3>Import AC Quick Selector</h3>
-        <p>Upload the SBS workbook. The importer reads only the <b>Raw Data</b> sheet and preserves source row numbers and original values.</p>
+        <p>Upload the SBS workbook. The importer reads only the <b>Raw Data</b> sheet, preserves source row numbers and original values, and detects repeat uploads using a SHA-256 fingerprint.</p>
         {!user ? <AuthPanel email={email} setEmail={setEmail} password={password} setPassword={setPassword} busy={authBusy} message={authMessage} onSubmit={signIn}/> : <>
           <label className="upload"><span>Choose AC Quick Selector workbook (.xlsx)</span><input type="file" accept=".xlsx" onChange={e=>void chooseFile(e.target.files?.[0] ?? null)}/></label>
           {file && <p className="file-meta">{file.name} · {(file.size / 1024 / 1024).toFixed(1)} MB</p>}
@@ -195,7 +198,7 @@ export default function App() {
 }
 
 function AuthPanel({email,setEmail,password,setPassword,busy,message,onSubmit}:{email:string;setEmail:(v:string)=>void;password:string;setPassword:(v:string)=>void;busy:boolean;message:string;onSubmit:(e:React.FormEvent)=>void}) {
-  return <section className="auth-panel"><h3>Sign in to ACtoolkit</h3><p>Use an invited account to access the internal catalogue and import tools.</p>
+  return <section className="auth-panel"><h3>Sign in to ACtoolkit</h3><p>Use an invited account to access the internal catalogue. Workbook imports require a product admin or system admin account.</p>
     <form onSubmit={onSubmit}><label>Email<input type="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@company.com"/></label>
       <label>Password<input type="password" required value={password} onChange={e=>setPassword(e.target.value)} /></label>
       <button className="primary" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button></form>
