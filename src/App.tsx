@@ -27,7 +27,7 @@ function parseWorkbook(file: File): Promise<ImportRow[]> {
       const brand = value(r[15]);
       if (!indoor || !outdoor || !brand) return [];
       return [{
-        Conc: value(r[0]) || `${indoor}/${outdoor}`,
+        Conc: `${indoor}/${outdoor}`,
         Indoor: indoor,
         Outdoor: outdoor,
         kW: value(r[3]),
