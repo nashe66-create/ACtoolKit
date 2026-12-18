@@ -1,83 +1,49 @@
 # ACtoolkit
 
-An internal-first air conditioning and refrigeration product intelligence workspace.
+ACtoolkit is an independent air-conditioning product intelligence platform.
 
-## Current stage
+## Product direction
 
-The application now includes:
-- Supabase email/password sign-in.
-- Live product catalogue browsing.
-- An XLSX importer for the `Raw Data` sheet in the SBS AC Quick Selector workbook.
-- A server-side import function that preserves source rows, links evidence, and marks all imported data as unverified.
-- Duplicate model-pair detection and exact-workbook re-import protection.
+The platform is built around manufacturer products, structured technical attributes, source documents, evidence, alternatives and explicitly evidenced compatibility. Initial manufacturer coverage includes Daikin and Midea, with a data model designed to expand.
 
-The importer is deployed as a Supabase Edge Function. Its source is tracked in `supabase/functions/import-ac-quick-selector/index.ts`.
+## Current capabilities
 
-## Stack
+- Live product catalogue backed by Supabase.
+- Search and filter by manufacturer, model and data status.
+- Product detail view with technical attributes.
+- Import audit and technical review queue.
+- Verification status retained alongside imported values.
+- Public read-only catalogue interface.
 
-- React + TypeScript + Vite
-- Supabase PostgreSQL, Auth and Edge Functions
-- Cloudflare Workers Static Assets (hosting target)
+## Technology
+
+- React, TypeScript and Vite
+- Supabase PostgreSQL
+- Cloudflare Workers Static Assets
 
 ## Local setup
 
-1. Install dependencies:
-   ```bash
-   npm install
-   ```
-2. Copy `.env.example` to `.env.local` and set:
-   - `VITE_SUPABASE_URL`
-   - `VITE_SUPABASE_PUBLISHABLE_KEY`
-3. Start the app:
-   ```bash
-   npm run dev
-   ```
+1. Install dependencies with npm install.
+2. Copy .env.example to .env.local.
+3. Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY.
+4. Run npm run dev.
 
 Never put a Supabase secret or service-role key in a Vite environment variable or browser code.
 
-## Initial access setup
+## Data integrity
 
-Create an internal user in Supabase Authentication first. Then, in the Supabase SQL Editor, assign the first product administrator to that existing Auth user (replace the email):
-
-```sql
-insert into public.user_profiles (user_id, display_name, role, active)
-select id, email, 'product_admin', true
-from auth.users
-where lower(email) = lower('YOUR_EMAIL')
-on conflict (user_id) do update
-set role = 'product_admin', active = true;
-```
-
-Only an existing trusted project administrator should run this statement. Do not allow users to promote themselves. Additional roles are `sales`, `technical`, `product_admin`, `commercial`, and `system_admin`.
-
-The catalogue is readable by signed-in users. The import function requires an active `product_admin` or `system_admin` profile and uses its service credential only on the server.
-
-## Workbook import
-
-The importer reads only the `Raw Data` worksheet. It:
-- Retains original row numbers and raw source values.
-- Stores every source row in the import audit, including repeated model combinations.
-- Creates one catalogue model per unique manufacturer + indoor + outdoor pairing.
-- Stores technical attributes as imported/unverified and links the source evidence.
-- Rejects re-importing the exact same workbook fingerprint.
-
-The importer does not verify technical suitability. Imported values must be checked against current manufacturer documentation before approval. The original workbook remains an internal source and must not be committed to this public repository.
-
-## Build and deploy
-
-```bash
-npm run build
-npm run deploy
-```
-
-Deployment requires an authenticated Cloudflare account and project configuration. A successful deployment has not yet been verified.
-
-## Product principles
-
-- Manufacturer models and merchant stock items are separate concepts.
+- Manufacturer models are separate from merchant stock items.
+- Technical values retain source provenance and verification status.
+- Imported values are not automatically verified.
+- Compatibility must be an explicit assertion supported by evidence.
 - An accessory relationship does not automatically mean confirmed compatibility.
-- Technical values retain provenance and verification status.
 - Only reviewed and approved evidence should support technical recommendations.
-- Do not add SBS source workbooks, confidential product data, pricing, customer information or credentials.
+- Product imagery must be linked to the correct model and an authorised source. Illustrative artwork must never be presented as an exact product photograph.
 
-See [docs/architecture.md](docs/architecture.md) and [docs/data-model.md](docs/data-model.md).
+## Delivery roadmap
+
+1. Manufacturer product catalogue and model-level imagery.
+2. Technical attributes, source documents and evidence review.
+3. Product alternatives and verified compatibility.
+4. Advanced search, comparison and selection tools.
+5. Role-based administration, audit history and AI assistance grounded in approved data.
