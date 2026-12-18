@@ -1,97 +1,28 @@
-import { useEffect, useMemo, useState } from "react";
-import { createClient } from "@supabase/supabase-js";
-
-type Section = "Overview" | "Product catalogue" | "Import status" | "Compatibility" | "Data review";
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-const supabaseKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
-const supabase = supabaseUrl && supabaseKey ? createClient(supabaseUrl, supabaseKey) : null;
-
-export default function App() {
-  const [section, setSection] = useState<Section>("Overview");
-  const [query, setQuery] = useState("");
-  const [manufacturer, setManufacturer] = useState("All manufacturers");
-  const [products, setProducts] = useState<any[]>([]);
-  const [manufacturers, setManufacturers] = useState<string[]>([]);
-  const [loadingProducts, setLoadingProducts] = useState(false);
-
-
-  async function refreshCatalogue() {
-    if (!supabase) return;
-    setLoadingProducts(true);
-    const [{ data: productData, error: productError }, { data: manufacturerData }] = await Promise.all([
-      supabase.from("product_models").select("id,model_code,model_name,product_type,source_status,manufacturers(name)").order("model_code").limit(500),
-      supabase.from("manufacturers").select("name").order("name"),
-    ]);
-    if (productError) console.error("Catalogue load failed", productError);
-    setProducts(productData ?? []);
-    setManufacturers((manufacturerData ?? []).map((m: any) => m.name));
-    setLoadingProducts(false);
-  }
-  useEffect(() => { void refreshCatalogue(); }, []);
-
-  const filteredProducts = useMemo(() => products.filter((p) => {
-    const brand = p.manufacturers?.name ?? "";
-    return [brand, p.model_code, p.product_type, p.source_status].join(" ").toLowerCase().includes(query.toLowerCase())
-      && (manufacturer === "All manufacturers" || brand === manufacturer);
-  }), [products, query, manufacturer]);
-
-  const nav: Section[] = ["Overview", "Product catalogue", "Import status", "Compatibility", "Data review"];
-
-  return <div className="shell">
-    <aside className="side">
-      <div className="brand"><b>AC</b> ACtoolkit</div><small>WORKSPACE</small>
-      {nav.map((n) => <button className={section === n ? "active" : ""} onClick={() => setSection(n)} key={n}>{n}</button>)}
-      <footer>● Public read-only workspace</footer>
-    </aside>
-    <main>
-      <header><div><small>PRODUCT INTELLIGENCE</small><h1>{section}</h1></div><span>Public workspace</span></header>
-      {!supabase && <section className="panel warning"><b>Configuration required</b><p>Add the Supabase project URL and publishable key to the deployment environment.</p></section>}
-      {section === "Overview" && <>
-        <section className="hero"><small>ACR PRODUCT WORKSPACE</small><h2>Product information, in one place.</h2><p>Build a trusted catalogue of products, technical attributes, accessories and evidence.</p></section>
-        <div className="stats">
-          <article><small>Product records</small><h2>{products.length}</h2><p>Loaded from the catalogue</p></article>
-          <article><small>Approved products</small><h2>{products.filter(p => p.source_status === "approved").length}</h2><p>Approved records only</p></article>
-          <article><small>Manufacturers</small><h2>{manufacturers.length}</h2><p>Active catalogue manufacturers</p></article>
-        </div>
-        <section className="panel"><h3>Catalogue access</h3><p>This workspace is currently open without sign-in and is read-only. Administrative changes are handled separately.</p></section>
-        <section className="panel"><h3>Current build</h3><div className="steps">
-          <p><b>01 · Product catalogue</b><br/>Manufacturer, model, SBS item and technical attribute records.</p>
-          <p><b>02 · Evidence and verification</b><br/>Keep workbook imports separate from approved manufacturer evidence.</p>
-          <p><b>03 · Compatibility</b><br/>Only reviewed, evidence-backed rules will support recommendations.</p>
-        </div></section>
-        <p className="note">Imported workbook values are unverified until reviewed. Do not use them as installation instructions.</p>
-      </>}
-      {section === "Product catalogue" && <section className="panel">
-        <h3>Product records</h3><p>Search imported model pairings and check their review status.</p>
-        <>
-          <div className="filters"><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search model or manufacturer…"/>
-            <select value={manufacturer} onChange={e=>setManufacturer(e.target.value)}><option>All manufacturers</option>{manufacturers.map(m=><option key={m}>{m}</option>)}</select></div>
-          {loadingProducts ? <p>Loading catalogue…</p> : filteredProducts.map(p=><article className="product" key={p.id}>
-            <div><b>{p.model_code}</b><p>{p.manufacturers?.name ?? "Manufacturer not set"} · {p.product_type}</p></div>
-            <span className="status">{p.source_status}</span>
-          </article>)}
-          {!loadingProducts && !filteredProducts.length && <p>No matching product records.</p>}
-        </>
-      </section>}
-      {section === "Import status" && <section className="panel">
-        <h3>Import AC Quick Selector</h3>
-        <p>The AC Quick Selector workbook has been imported. The source audit and technical review queue are now available in the production database.</p>
-        <div className="import-summary"><div><small>Source rows retained</small><b>242</b></div><div><small>Unique model pairings</small><b>233</b></div><div><small>Held for review</small><b>4</b></div></div>
-        <p className="note">229 pairings have imported attributes (2,721 attribute values). Eight source rows across four conflicting pairings are held for review; five blank rows remain in the audit. All values are unverified and no compatibility is inferred.</p>
-      </section>}
-      {section === "Compatibility" && <Placeholder title="Compatibility workspace" text="Compatibility will use explicit, evidence-backed rules. An accessory link alone will never imply confirmed compatibility."/>}
-      {section === "Data review" && <section className="panel">
-        <h3>Technical review queue</h3>
-        <p>These pairings have conflicting source values. Their attributes have not been promoted into the catalogue.</p>
-        {products.filter(p => p.source_status === "under_review").map(p => <article className="product" key={p.id}>
-          <div><b>{p.model_code}</b><p>{p.manufacturers?.name ?? "Manufacturer not set"} · Conflicting workbook rows</p></div>
-          <span className="status">Under review</span>
-        </article>)}
-        {!products.some(p => p.source_status === "under_review") && <p>No records currently require technical review.</p>}
-        <p className="note">Review the original source rows and confirm values against manufacturer documentation before approving any technical attributes.</p>
-      </section>}
-    </main>
-  </div>;
+import {useEffect,useMemo,useState} from "react";
+import {createClient} from "@supabase/supabase-js";
+type Section="Overview"|"Product catalogue"|"Compatibility"|"Data review"|"Import status";
+type Product={id:string;model_code:string;model_name:string|null;product_type:string|null;source_status:string;manufacturers?:{name:string}|null};
+type Attribute={id:string;value_text:string|null;value_number:number|null;raw_value:string|null;source_status:string;attribute_definitions?:{display_name:string;unit:string|null}|null};
+const url=import.meta.env.VITE_SUPABASE_URL as string|undefined,key=import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string|undefined;
+const db=url&&key?createClient(url,key):null;
+const nav:Section[]=["Overview","Product catalogue","Compatibility","Data review","Import status"];
+export default function App(){
+ const [page,setPage]=useState<Section>("Overview"),[query,setQuery]=useState(""),[brand,setBrand]=useState("All manufacturers"),[status,setStatus]=useState("All statuses");
+ const [products,setProducts]=useState<Product[]>([]),[brands,setBrands]=useState<string[]>([]),[loading,setLoading]=useState(false),[selected,setSelected]=useState<Product|null>(null),[attrs,setAttrs]=useState<Attribute[]>([]);
+ useEffect(()=>{if(!db)return;setLoading(true);Promise.all([db.from("product_models").select("id,model_code,model_name,product_type,source_status,manufacturers(name)").order("model_code").limit(500),db.from("manufacturers").select("name").order("name")]).then(([p,m])=>{if(p.error)console.error(p.error);setProducts((p.data??[]) as Product[]);setBrands((m.data??[]).map((x:any)=>x.name));setLoading(false)})},[]);
+ const filtered=useMemo(()=>products.filter(p=>{const b=p.manufacturers?.name??"";return [b,p.model_code,p.product_type??"",p.source_status].join(" ").toLowerCase().includes(query.toLowerCase())&&(brand==="All manufacturers"||b===brand)&&(status==="All statuses"||p.source_status===status)}),[products,query,brand,status]);
+ async function openProduct(p:Product){setSelected(p);setAttrs([]);if(!db)return;const {data,error}=await db.from("product_attribute_values").select("id,value_text,value_number,raw_value,source_status,attribute_definitions(display_name,unit)").eq("product_model_id",p.id);if(error)console.error(error);setAttrs((data??[]) as Attribute[])}
+ const approved=products.filter(p=>p.source_status==="approved").length,review=products.filter(p=>p.source_status==="under_review").length;
+ return <div className="app-shell"><aside className="sidebar"><button className="brand" onClick={()=>setPage("Overview")}><b>AC</b><span>actoolkit<small>PRODUCT INTELLIGENCE</small></span></button><small className="nav-label">WORKSPACE</small>{nav.map((n,i)=><button key={n} className={page===n?"nav-item active":"nav-item"} onClick={()=>{setPage(n);setSelected(null)}}><i>{["⌂","▦","⌁","◉","▤"][i]}</i>{n}</button>)}<div className="sidebar-bottom"><i/>Live catalogue <small>Public read-only access</small></div></aside>
+ <main className="main"><header><div><small>AIR CONDITIONING / PRODUCT DATA</small><h1>{page}</h1></div><span className="connected">● Connected</span></header>
+ {!db&&<section className="panel warning">Database configuration required.</section>}
+ {page==="Overview"&&<><section className="hero"><div className="hero-copy"><small>THE EQUIPMENT KNOWLEDGE HUB</small><h2>Find the right <em>air conditioning</em> information.</h2><p>A structured catalogue of equipment, technical specifications and evidence — designed to make product decisions clearer.</p><button onClick={()=>setPage("Product catalogue")}>Explore the catalogue →</button><div className="trust">✓ Manufacturer-led data　 ✓ Evidence tracked</div></div><EquipmentArt/></section><div className="stats"><Metric label="Product records" value={products.length}/><Metric label="Manufacturers" value={brands.length}/><Metric label="Approved products" value={approved}/><Metric label="Under review" value={review}/></div><section className="panel"><h2>Explore the platform</h2><div className="quick-links"><button onClick={()=>setPage("Product catalogue")}>▦ <b>Product catalogue</b><small>Search models and specifications</small></button><button onClick={()=>setPage("Compatibility")}>⌁ <b>Compatibility</b><small>Evidence-backed product matching</small></button><button onClick={()=>setPage("Data review")}>◉ <b>Technical review</b><small>Check imported data and evidence</small></button></div></section></>}
+ {page==="Product catalogue"&&<section><div className="section-heading"><div><h2>Equipment catalogue</h2><p>Browse manufacturer models and technical information.</p></div><span>{filtered.length} records</span></div><div className="filters"><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search model or manufacturer…"/><select value={brand} onChange={e=>setBrand(e.target.value)}><option>All manufacturers</option>{brands.map(b=><option key={b}>{b}</option>)}</select><select value={status} onChange={e=>setStatus(e.target.value)}><option>All statuses</option><option value="imported">Imported</option><option value="under_review">Under review</option><option value="verified">Verified</option><option value="approved">Approved</option></select></div>{loading?<p>Loading catalogue…</p>:<div className="product-grid">{filtered.map(p=><button className="product-card" key={p.id} onClick={()=>void openProduct(p)}><EquipmentArt compact/><div><small>{p.manufacturers?.name??"Manufacturer"}</small><h3>{p.model_code}</h3><p>{(p.product_type??"Product model").replaceAll("_"," ")}</p><Status status={p.source_status}/></div></button>)}</div>}{!loading&&!filtered.length&&<p className="empty">No matching products.</p>}</section>}
+ {page==="Compatibility"&&<section className="panel feature"><EquipmentArt/><div><small> EVIDENCE-LED MATCHING</small><h2>Compatibility, with confidence.</h2><p>Build verified relationships between indoor units, outdoor units, controls and accessories. Every rule will carry its conditions, source and review status.</p><b>Compatibility workspace in development</b></div></section>}
+ {page==="Data review"&&<section className="panel"><h2>Technical review queue</h2><p>Records requiring a source check before their data can be approved.</p>{products.filter(p=>p.source_status==="under_review").map(p=><div className="review-row" key={p.id}><b>{p.model_code}</b><span>{p.manufacturers?.name}</span><Status status="under_review"/><button onClick={()=>void openProduct(p)}>Inspect →</button></div>)}{!review&&<p className="empty">No records currently require review.</p>}<p className="note">Check original source rows and current manufacturer literature before approving technical attributes.</p></section>}
+ {page==="Import status"&&<section className="panel"><small>DATA INGESTION</small><h2>Catalogue import</h2><p>The initial equipment dataset has been loaded with its source audit.</p><div className="stats"><Metric label="Source rows retained" value="242"/><Metric label="Unique model pairings" value="233"/><Metric label="Held for review" value="4"/></div><p className="note">2,721 attribute values are retained. Four conflicting pairings remain under review and five blank source rows are preserved in the audit. Imported values are unverified; no compatibility is inferred.</p></section>}
+ </main>{selected&&<div className="modal-backdrop" onClick={()=>setSelected(null)}><section className="modal" onClick={e=>e.stopPropagation()}><button className="close" onClick={()=>setSelected(null)}>×</button><EquipmentArt/><div className="modal-body"><small>{selected.manufacturers?.name}</small><h2>{selected.model_code}</h2><Status status={selected.source_status}/><h3>Technical attributes</h3>{attrs.length?attrs.map(a=><div className="attribute" key={a.id}><span>{a.attribute_definitions?.display_name}</span><b>{a.value_text??a.value_number??a.raw_value??"—"}{a.value_number!==null&&a.attribute_definitions?.unit?" "+a.attribute_definitions.unit:""}</b><small>{a.source_status}</small></div>):<p className="note">No technical attributes currently available.</p>}<p className="note">Illustrative equipment artwork only. Exact product imagery must be linked to the correct model and source.</p></div></section></div>}</div>
 }
-
-function Placeholder({title,text}:{title:string;text:string}) { return <section className="panel placeholder"><h3>{title}</h3><p>{text}</p><small>Workspace in development</small></section>; }
+function EquipmentArt({compact=false}:{compact?:boolean}){return <div className={compact?"equipment-art compact":"equipment-art"}><svg viewBox="0 0 420 250" aria-label="Illustrative air conditioning equipment"><ellipse cx="210" cy="222" rx="135" ry="12" fill="#174c43" opacity=".12"/><rect x="45" y="35" width="330" height="85" rx="17" fill="#fff" stroke="#bfd6cd" strokeWidth="3"/><path d="M65 96h290" stroke="#83b3a0" strokeWidth="8" strokeLinecap="round"/><circle cx="344" cy="57" r="5" fill="#72ad96"/><path d="M112 150h196l17 18v45H95v-45z" fill="#dcebe4" stroke="#9abdaf" strokeWidth="2"/><circle cx="210" cy="184" r="31" fill="#b5d2c6"/><circle cx="210" cy="184" r="24" fill="none" stroke="#6d9c88" strokeWidth="3"/><path d="M210 160v48M186 184h48M193 167l34 34M227 167l-34 34" stroke="#6d9c88" strokeWidth="2"/></svg>{!compact&&<small>ILLUSTRATIVE EQUIPMENT</small>}</div>}
+function Metric({label,value}:{label:string;value:number}){return <article className="metric"><small>{label}</small><b>{value.toLocaleString("en-GB")}</b></article>}
+function Status({status}:{status:string}){return <span className={"tag "+status}>{status.replaceAll("_"," ")}</span>}
