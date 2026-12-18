@@ -56,17 +56,11 @@ Deno.serve(async (req: Request) => {
       const { data: evidence } = await admin.from("candidate_review_evidence").select("id").eq("id", evidenceId).eq("candidate_id", candidateId).maybeSingle();
       if (!evidence) return json({ error: "The selected evidence does not belong to this candidate." }, 400);
     }
-    const { error: eventError } = await admin.from("candidate_review_events").insert({
-      candidate_id: candidateId, reviewer_id: auth.user.id, decision,
-      previous_status: candidate.candidate_status, new_status: decision,
-      decision_notes: notes || null, evidence_id: evidenceId,
+    const { error: decisionError } = await admin.rpc("record_candidate_review_decision", {
+      p_candidate_id: candidateId, p_reviewer_id: auth.user.id, p_decision: decision,
+      p_notes: notes, p_evidence_id: evidenceId,
     });
-    if (eventError) return json({ error: eventError.message }, 500);
-    const { error: updateError } = await admin.from("product_model_candidates").update({
-      candidate_status: decision,
-      conflict_notes: decision === "conflict" ? (notes || "Reviewer-confirmed conflict; see audit trail.") : candidate.candidate_status === "conflict" ? null : undefined,
-    }).eq("id", candidateId);
-    if (updateError) return json({ error: updateError.message }, 500);
+    if (decisionError) return json({ error: decisionError.message }, 400);
     return json({ success: true, candidate_id: candidateId, decision, audit_recorded: true });
   }
   return json({ error: "Unknown action." }, 400);
