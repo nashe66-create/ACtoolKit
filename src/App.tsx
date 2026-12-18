@@ -74,7 +74,7 @@ function WorkbookImportPanel({db}:{db:any}){
      }
      if(!populated)continue;
      nonempty++;
-     sourceRows.push({source_sheet:name,source_row_number:r+1,source_cell_range:"A"+(r+1)+":"+colName(range.e.c)+(r+1),row_kind:"source",raw_cells:cells,formula_cells:formulas,cached_values:cached});
+     sourceRows.push({source_sheet:name,source_row_number:r+1,source_cell_range:colName(range.s.c)+(r+1)+":"+colName(range.e.c)+(r+1),row_kind:"source",raw_cells:cells,formula_cells:formulas,cached_values:cached});
     }
     sheetMeta.push({sheet_name:name,max_row:range.e.r+1,max_column:range.e.c+1,nonempty_rows:nonempty,candidate_rows:0,sheet_role:name.includes("Multi-Split")?"compatibility":name.includes("TTQ")?"configuration":name==="Raw Data"?"raw_catalogue":"catalogue"});
    }
