@@ -75,9 +75,9 @@ export default function App() {
       </section>}
       {section === "Import workbook" && <section className="panel">
         <h3>Import AC Quick Selector</h3>
-        <p>The initial AC Quick Selector workbook load is being handled directly in the database. No upload or data-write controls are exposed in this public workspace.</p>
-        <div className="import-summary"><div><small>Source workbook</small><b>AC Quick Selector</b></div><div><small>Source rows</small><b>242</b></div><div><small>Import status</small><b>Pending</b></div></div>
-        <p className="note">The source data will remain unverified until reviewed. Conflicting pairings and blank source rows will be retained in the audit rather than treated as approved product information.</p>
+        <p>The AC Quick Selector workbook has been imported. The source audit and technical review queue are now available in the production database.</p>
+        <div className="import-summary"><div><small>Source rows retained</small><b>242</b></div><div><small>Unique model pairings</small><b>233</b></div><div><small>Held for review</small><b>4</b></div></div>
+        <p className="note">229 pairings have imported attributes (2,721 attribute values). Eight source rows across four conflicting pairings are held for review; five blank rows remain in the audit. All values are unverified and no compatibility is inferred.</p>
       </section>}
       {section === "Compatibility" && <Placeholder title="Compatibility workspace" text="Compatibility will use explicit, evidence-backed rules. An accessory link alone will never imply confirmed compatibility."/>}
       {section === "Data review" && <Placeholder title="Data review queue" text="Imported information retains its original value, source and review status. Only approved records support technical recommendations."/>}
