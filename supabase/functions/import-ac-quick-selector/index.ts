@@ -63,10 +63,10 @@ Deno.serve(async (req: Request) => {
   if (!source) {
     const { data, error } = await adminClient.from("data_sources").insert({
       source_name: sourceName,
-      source_type: "sbs_workbook",
-      publisher: "Smith Brothers Stores (internal source)",
-      trust_level: "sbs_internal",
-      notes: "Imported from the Raw Data worksheet. Values are unverified until reviewed against evidence.",
+      source_type: "internal_product_dataset",
+      publisher: "Internal product dataset",
+      trust_level: "internal_source",
+      notes: "Imported source worksheet. Values are unverified until reviewed against evidence.",
     }).select("id").single();
     if (error) return json({ error: error.message }, 500);
     source = data;
