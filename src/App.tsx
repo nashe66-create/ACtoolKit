@@ -63,6 +63,56 @@ function WorkbookImportPanel({db}:{db:any}){
    const sheetMeta:any[]=[];
    const sourceRows:any[]=[];
    const colName=(n:number)=>{let x=n+1,out="";while(x){const r=(x-1)%26;out=String.fromCharCode(65+r)+out;x=Math.floor((x-1)/26)}return out};
+   const clean=(v:any)=>v===undefined||v===null||v===""?null:String(v).trim();
+   const numeric=(v:any)=>v===undefined||v===null||v===""||!Number.isFinite(Number(v))?null:Number(v);
+   const pick=(c:any,m:Record<string,string>)=>Object.fromEntries(Object.entries(m).map(([k,col])=>[k,c[col]]).filter(([,v])=>v!==undefined&&v!==null&&v!==""));
+   const candidates:any[]=[];
+   const add=(sheet:string,row:any,manufacturer:string,indoor:any,outdoor:any,capacity:any,type:string,variant:string,attributes:any)=>{
+    const im=clean(indoor),om=clean(outdoor);if(!im||!om||/multi.?splits only|not compatible|select/i.test(om))return;
+    candidates.push({source_sheet:sheet,source_row_number:row.source_row_number,manufacturer_name:manufacturer,model_code:im+"/"+om,indoor_model:im,outdoor_model:om,nominal_capacity_kw:numeric(capacity),system_type:type,source_variant:variant,candidate_attributes:attributes});
+   };
+   for(const row of sourceRows){
+    const c=row.cached_values??{},sh=row.source_sheet;
+    if(sh==="Raw Data") add(sh,row,clean(c.P)??"Unknown",c.B,c.C,c.D,"Air conditioning system","raw_data",pick(c,{remote_controller:"G",panel:"H",wifi_adapter:"I",alternate_controls:"J",liquid_pipe_size_in:"K",gas_pipe_size_in:"L",max_pipe_run_m:"M",core_cable_size:"N",fuse_size_a:"O"}));
+    else if(sh==="Daikin Wall Mounts"){
+     const base=pick(c,{panel:"O",wifi_adapter:"P",alternate_controls:"Q",max_pipe_run_m:"R",liquid_pipe_size_in:"S",gas_pipe_size_in:"T",fuse_size_a:"U",core_cable_size:"V",pre_charge_m:"X",additional_refrigerant_g_per_m:"Y",optional_ir_controller:"N"});
+     const legacy=clean(c.B)?.split("/")??[];
+     add(sh,row,"Daikin",legacy[0],legacy[1],c.D,"Wall Mount","legacy_code",{...base,remote_controller:c.G});
+     add(sh,row,"Daikin",c.E,c.F,c.D,"Wall Mount","2026_code",{...base,remote_controller:c.G});
+     add(sh,row,"Daikin",c.H,c.I,c.D,"Wall Mount","2027_code",{...base,remote_controller:c.J});
+    } else if(sh==="Daikin Ceiling & Floor"){
+     const code=clean(c.E)??"";
+     const type=/^FVA/.test(code)?"Floor Standing":/^FHA/.test(code)?"Ceiling Suspended":/^FVXM/.test(code)?"Floor Standing":/^FNA/.test(code)?"Ducted Floor Standing":"Other / unclassified";
+     add(sh,row,"Daikin",c.E,c.F,c.D,type,"catalogue",pick(c,{remote_controller:"G",wifi_adapter:"H",optional_ir_controller:"I",max_pipe_run_m:"J",liquid_pipe_size_in:"K",gas_pipe_size_in:"L",fuse_size_a:"M",core_cable_size:"N",pre_charge_m:"P",additional_refrigerant_g_per_m:"Q"}));
+    } else if(sh==="Daikin Ducted"){
+     const code=clean(c.E)??"";
+     const type=/^FDXM/.test(code)?"Slim Duct":/^FNA/.test(code)?"Ducted Floor Standing":/^FDA/.test(code)?"High Static Duct":"Ducted";
+     add(sh,row,"Daikin",c.E,c.F,c.D,type,"catalogue",pick(c,{remote_controller:"I",panel:"J",wifi_adapter:"K",optional_ir_controller:"L",max_pipe_run_m:"P",liquid_pipe_size_in:"N",gas_pipe_size_in:"O",fuse_size_a:"Q",core_cable_size:"R",pre_charge_m:"T",additional_refrigerant_g_per_m:"U"}));
+    } else if(sh==="Daikin Cassettes"){
+     const code=clean(c.E)??"";
+     const type=/^FFA/.test(code)?"Compact Cassette":/^FUA/.test(code)?"Under Ceiling Cassette":"Cassette";
+     add(sh,row,"Daikin",c.E,c.F,c.C,type,"catalogue",pick(c,{fascia_panel:"G",remote_controller:"H",wifi_adapter:"M",optional_ir_controller:"N",max_pipe_run_m:"R",liquid_pipe_size_in:"P",gas_pipe_size_in:"Q",fuse_size_a:"S",core_cable_size:"T",pre_charge_m:"V",additional_refrigerant_g_per_m:"W"}));
+    } else if(sh==="Midea Wall Mounts"){
+     add(sh,row,"Midea",c.D,c.E,c.C,"Wall Mount","catalogue",pick(c,{remote_controller:"H",panel:"I",wifi_adapter:"J",alternate_controls:"K",liquid_pipe_size_in:"L",gas_pipe_size_in:"M",max_pipe_run_m:"N",fuse_size_a:"O",core_cable_size:"P",pre_charge_m:"R",additional_refrigerant_g_per_m:"S"}));
+    } else if(sh==="Midea Cassettes"){
+     const code=clean(c.E)??"";
+     add(sh,row,"Midea",c.E,c.F,c.C,/^MIDMCA/.test(code)?"Compact Cassette":"Cassette","catalogue",pick(c,{fascia_panel:"G",remote_controller:"K",wifi_adapter:"M",alternate_controls:"N",max_pipe_run_m:"R",liquid_pipe_size_in:"P",gas_pipe_size_in:"Q",fuse_size_a:"S",core_cable_size:"T",pre_charge_m:"V",additional_refrigerant_g_per_m:"W"}));
+    } else if(sh==="Midea Ducted"){
+     add(sh,row,"Midea",c.E,c.F,c.C,"Ducted","catalogue",pick(c,{remote_controller:"I",panel:"J",alternate_controls:"L",liquid_pipe_size_in:"M",gas_pipe_size_in:"N",max_pipe_run_m:"O",fuse_size_a:"P",core_cable_size:"Q",pre_charge_m:"S",additional_refrigerant_g_per_m:"T"}));
+    } else if(sh==="Midea Ceiling & Floor"){
+     add(sh,row,"Midea",c.E,c.F,c.C,"Under Ceiling Cassette","catalogue",pick(c,{remote_controller:"I",alternate_controls:"K",liquid_pipe_size_in:"M",gas_pipe_size_in:"N",max_pipe_run_m:"O",fuse_size_a:"P",core_cable_size:"Q",pre_charge_m:"S",additional_refrigerant_g_per_m:"T"}));
+    } else if(sh==="Daikin VAM's"&&clean(c.C)){
+     candidates.push({source_sheet:sh,source_row_number:row.source_row_number,manufacturer_name:"Daikin",model_code:clean(c.C),indoor_model:clean(c.C),outdoor_model:null,nominal_capacity_kw:null,system_type:"Ventilation / VAM",source_variant:"catalogue",candidate_attributes:pick(c,{airflow_m3h:"B",remote_controller:"F",required_plenums:"G",filter_m6:"H",filter_f7:"I",filter_f8:"J",supply_battery_heater:"L",co2_sensor:"M",spigot_size_mm:"P",fuse_size_a:"Q"})});
+    }
+   }
+   const groups=new Map<string,any[]>();
+   for(const candidate of candidates){const k=candidate.manufacturer_name.toLowerCase()+"|"+candidate.model_code.toLowerCase();if(!groups.has(k))groups.set(k,[]);groups.get(k)!.push(candidate)}
+   for(const group of groups.values()){
+    const signatures=new Set(group.map(x=>JSON.stringify(x.candidate_attributes)));
+    if(signatures.size>1){for(const x of group){x.candidate_status="conflict";x.conflict_notes="Different workbook rows or worksheets record different attributes for this pairing. Requires manufacturer evidence."}}
+    else if(group.length>1){for(let i=1;i<group.length;i++){group[i].candidate_status="duplicate";group[i].conflict_notes="Repeated pairing retained with its original worksheet and row reference."}}
+   }
+
    for(const name of selected){
     const ws=wb.Sheets[name];const ref=ws["!ref"]??"A1:A1";const range=XLSX.utils.decode_range(ref);let nonempty=0;
     for(let r=range.s.r;r<=range.e.r;r++){
@@ -86,6 +136,11 @@ function WorkbookImportPanel({db}:{db:any}){
     await invoke({action:"source_rows",workbook_name:file.name,rows:sourceRows.slice(i,i+batchSize)});
     done=Math.min(i+batchSize,sourceRows.length);setProgress(Math.round(done/sourceRows.length*85));
     setMessage("Archiving source rows: "+done.toLocaleString("en-GB")+" / "+sourceRows.length.toLocaleString("en-GB"));
+   }
+   setMessage("Extracting model candidates and checking workbook duplicates/conflicts…");
+   for(let i=0;i<candidates.length;i+=150){
+    await invoke({action:"candidates",candidates:candidates.slice(i,i+150)});
+    setProgress(85+Math.round(Math.min(i+150,candidates.length)/candidates.length*15));
    }
    const result=await invoke({action:"finish"});
    setProgress(100);setMessage("Source archive complete. "+result.source_rows.toLocaleString("en-GB")+" rows saved across "+selected.length+" worksheets. Model candidates: "+result.model_candidates+". No product specifications were approved.");
