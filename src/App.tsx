@@ -51,11 +51,6 @@ function parseWorkbook(file: File): Promise<ImportRow[]> {
 
 export default function App() {
   const [section, setSection] = useState<Section>("Overview");
-  const [user, setUser] = useState<User | null>(null);
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [authBusy, setAuthBusy] = useState(false);
-  const [authMessage, setAuthMessage] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [rows, setRows] = useState<ImportRow[]>([]);
   const [parseError, setParseError] = useState("");
@@ -67,15 +62,9 @@ export default function App() {
   const [manufacturers, setManufacturers] = useState<string[]>([]);
   const [loadingProducts, setLoadingProducts] = useState(false);
 
-  useEffect(() => {
-    if (!supabase) return;
-    supabase.auth.getSession().then(({ data }) => setUser(data.session?.user ?? null));
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => setUser(session?.user ?? null));
-    return () => listener.subscription.unsubscribe();
-  }, []);
 
   async function refreshCatalogue() {
-    if (!supabase || !user) return;
+    if (!supabase) return;
     setLoadingProducts(true);
     const [{ data: productData, error: productError }, { data: manufacturerData }] = await Promise.all([
       supabase.from("product_models").select("id,model_code,model_name,product_type,source_status,manufacturers(name)").order("model_code").limit(500),
@@ -86,7 +75,7 @@ export default function App() {
     setManufacturers((manufacturerData ?? []).map((m: any) => m.name));
     setLoadingProducts(false);
   }
-  useEffect(() => { void refreshCatalogue(); }, [user]);
+  useEffect(() => { void refreshCatalogue(); }, []);
 
   const filteredProducts = useMemo(() => products.filter((p) => {
     const brand = p.manufacturers?.name ?? "";
@@ -94,19 +83,6 @@ export default function App() {
       && (manufacturer === "All manufacturers" || brand === manufacturer);
   }), [products, query, manufacturer]);
 
-  async function signIn(e: React.FormEvent) {
-    e.preventDefault();
-    if (!supabase) return;
-    setAuthBusy(true); setAuthMessage("");
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) setAuthMessage(error.message);
-    else { setUser(data.user); setPassword(""); setAuthMessage("Signed in."); }
-    setAuthBusy(false);
-  }
-  async function signOut() {
-    if (!supabase) return;
-    await supabase.auth.signOut(); setUser(null); setProducts([]);
-  }
   async function chooseFile(next: File | null) {
     setFile(next); setRows([]); setParseError(""); setImportResult(null);
     if (!next) return;
@@ -143,20 +119,19 @@ export default function App() {
     <aside className="side">
       <div className="brand"><b>AC</b> ACtoolkit</div><small>WORKSPACE</small>
       {nav.map((n) => <button className={section === n ? "active" : ""} onClick={() => setSection(n)} key={n}>{n}</button>)}
-      <footer>{user ? <><span className="signed-in">● Signed in</span><button className="signout" onClick={signOut}>Sign out</button></> : "● Internal workspace"}</footer>
+      <footer>"● Public read-only workspace"</footer>
     </aside>
     <main>
-      <header><div><small>PRODUCT INTELLIGENCE</small><h1>{section}</h1></div><span>{user ? user.email : "Internal workspace"}</span></header>
+      <header><div><small>PRODUCT INTELLIGENCE</small><h1>{section}</h1></div><span>"Public workspace"</span></header>
       {!supabase && <section className="panel warning"><b>Configuration required</b><p>Add the Supabase project URL and publishable key to the deployment environment.</p></section>}
       {section === "Overview" && <>
         <section className="hero"><small>ACR PRODUCT WORKSPACE</small><h2>Product information, in one place.</h2><p>Build a trusted catalogue of products, technical attributes, accessories and evidence.</p></section>
         <div className="stats">
-          <article><small>Product records</small><h2>{user ? products.length : "—"}</h2><p>{user ? "Loaded from the catalogue" : "Sign in to view live data"}</p></article>
-          <article><small>Verified products</small><h2>{user ? products.filter(p => p.source_status === "approved").length : "—"}</h2><p>Approved records only</p></article>
-          <article><small>Manufacturers</small><h2>{user ? manufacturers.length : "—"}</h2><p>Active catalogue manufacturers</p></article>
+          <article><small>Product records</small><h2>{products.length}</h2><p>"Loaded from the catalogue"</p></article>
+          <article><small>Verified products</small><h2>{products.filter(p => p.source_status === "approved").length}</h2><p>Approved records only</p></article>
+          <article><small>Manufacturers</small><h2>{manufacturers.length}</h2><p>Active catalogue manufacturers</p></article>
         </div>
-        {!user ? <AuthPanel email={email} setEmail={setEmail} password={password} setPassword={setPassword} busy={authBusy} message={authMessage} onSubmit={signIn}/> :
-          <section className="panel"><h3>Connected to ACtoolkit</h3><p>Your account is signed in. Catalogue records are read from the production database.</p></section>}
+        <section className="panel"><h3>Catalogue access</h3><p>This workspace is currently open without sign-in and is read-only. Administrative changes are handled separately.</p></section>
         <section className="panel"><h3>Current build</h3><div className="steps">
           <p><b>01 · Product catalogue</b><br/>Manufacturer, model, SBS item and technical attribute records.</p>
           <p><b>02 · Evidence and verification</b><br/>Keep workbook imports separate from approved manufacturer evidence.</p>
@@ -166,7 +141,7 @@ export default function App() {
       </>}
       {section === "Product catalogue" && <section className="panel">
         <h3>Product records</h3><p>Search imported model pairings and check their review status.</p>
-        {!user ? <p>Sign in on the Overview page to view catalogue records.</p> : <>
+        <>
           <div className="filters"><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search model or manufacturer…"/>
             <select value={manufacturer} onChange={e=>setManufacturer(e.target.value)}><option>All manufacturers</option>{manufacturers.map(m=><option key={m}>{m}</option>)}</select></div>
           {loadingProducts ? <p>Loading catalogue…</p> : filteredProducts.map(p=><article className="product" key={p.id}>
@@ -174,12 +149,13 @@ export default function App() {
             <span className="status">{p.source_status}</span>
           </article>)}
           {!loadingProducts && !filteredProducts.length && <p>No matching product records.</p>}
-        </>}
+        </>
       </section>}
       {section === "Import workbook" && <section className="panel">
         <h3>Import AC Quick Selector</h3>
         <p>Upload the SBS workbook. The importer reads only the <b>Raw Data</b> sheet, preserves source row numbers and original values, and detects repeat uploads using a SHA-256 fingerprint.</p>
-        {!user ? <AuthPanel email={email} setEmail={setEmail} password={password} setPassword={setPassword} busy={authBusy} message={authMessage} onSubmit={signIn}/> : <>
+        <section className="note"><b>Administrative import is temporarily disabled in the public interface.</b><br/>The initial workbook load is being handled directly in the database. This avoids exposing an unauthenticated data-write endpoint.</section>
+        {/*
           <label className="upload"><span>Choose AC Quick Selector workbook (.xlsx)</span><input type="file" accept=".xlsx" onChange={e=>void chooseFile(e.target.files?.[0] ?? null)}/></label>
           {file && <p className="file-meta">{file.name} · {(file.size / 1024 / 1024).toFixed(1)} MB</p>}
           {rows.length > 0 && <><div className="import-summary">
@@ -189,7 +165,7 @@ export default function App() {
           <button className="primary" disabled={importBusy} onClick={importWorkbook}>{importBusy ? "Importing…" : `Import ${rows.length} source rows`}</button></>}
           {parseError && <p className="error">{parseError}</p>}
           {importResult && <div className="success"><b>Import completed</b><p>{importResult.source_rows} source rows · {importResult.unique_models} unique models · {importResult.repeated_rows} repeated rows</p><p>Status: {importResult.status}</p></div>}
-        </>}
+        */}
       </section>}
       {section === "Compatibility" && <Placeholder title="Compatibility workspace" text="Compatibility will use explicit, evidence-backed rules. An accessory link alone will never imply confirmed compatibility."/>}
       {section === "Data review" && <Placeholder title="Data review queue" text="Imported information retains its original value, source and review status. Only approved records support technical recommendations."/>}
