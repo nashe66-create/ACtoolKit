@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@supabase/supabase-js";
 
-type Section = "Overview" | "Product catalogue" | "Import workbook" | "Compatibility" | "Data review";
+type Section = "Overview" | "Product catalogue" | "Import status" | "Compatibility" | "Data review";
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const supabaseKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
 const supabase = supabaseUrl && supabaseKey ? createClient(supabaseUrl, supabaseKey) : null;
@@ -75,19 +75,9 @@ export default function App() {
       </section>}
       {section === "Import workbook" && <section className="panel">
         <h3>Import AC Quick Selector</h3>
-        <p>Upload the SBS workbook. The importer reads only the <b>Raw Data</b> sheet, preserves source row numbers and original values, and detects repeat uploads using a SHA-256 fingerprint.</p>
-        <section className="note"><b>Administrative import is temporarily disabled in the public interface.</b><br/>The initial workbook load is being handled directly in the database. This avoids exposing an unauthenticated data-write endpoint.</section>
-        {/*
-          <label className="upload"><span>Choose AC Quick Selector workbook (.xlsx)</span><input type="file" accept=".xlsx" onChange={e=>void chooseFile(e.target.files?.[0] ?? null)}/></label>
-          {file && <p className="file-meta">{file.name} · {(file.size / 1024 / 1024).toFixed(1)} MB</p>}
-          {rows.length > 0 && <><div className="import-summary">
-            <div><small>Source rows</small><b>{rows.length}</b></div><div><small>Unique model pairs</small><b>{rows.length - duplicateCount}</b></div><div><small>Repeated rows</small><b>{duplicateCount}</b></div>
-          </div><p className="brand-counts">{Object.entries(brandCounts).map(([k,v])=>`${k}: ${v}`).join(" · ")}</p>
-          <p className="note">All imported data will be marked <b>Imported / unverified</b>. Duplicate source rows remain in the import audit and are not silently discarded.</p>
-          <button className="primary" disabled={importBusy} onClick={importWorkbook}>{importBusy ? "Importing…" : `Import ${rows.length} source rows`}</button></>}
-          {parseError && <p className="error">{parseError}</p>}
-          {importResult && <div className="success"><b>Import completed</b><p>{importResult.source_rows} source rows · {importResult.unique_models} unique models · {importResult.repeated_rows} repeated rows</p><p>Status: {importResult.status}</p></div>}
-        */}
+        <p>The initial AC Quick Selector workbook load is being handled directly in the database. No upload or data-write controls are exposed in this public workspace.</p>
+        <div className="import-summary"><div><small>Source workbook</small><b>AC Quick Selector</b></div><div><small>Source rows</small><b>242</b></div><div><small>Import status</small><b>Pending</b></div></div>
+        <p className="note">The source data will remain unverified until reviewed. Conflicting pairings and blank source rows will be retained in the audit rather than treated as approved product information.</p>
       </section>}
       {section === "Compatibility" && <Placeholder title="Compatibility workspace" text="Compatibility will use explicit, evidence-backed rules. An accessory link alone will never imply confirmed compatibility."/>}
       {section === "Data review" && <Placeholder title="Data review queue" text="Imported information retains its original value, source and review status. Only approved records support technical recommendations."/>}
