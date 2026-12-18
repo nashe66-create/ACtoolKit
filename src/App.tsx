@@ -63,6 +63,23 @@ function WorkbookImportPanel({db}:{db:any}){
    const sheetMeta:any[]=[];
    const sourceRows:any[]=[];
    const colName=(n:number)=>{let x=n+1,out="";while(x){const r=(x-1)%26;out=String.fromCharCode(65+r)+out;x=Math.floor((x-1)/26)}return out};
+
+
+   for(const name of selected){
+    const ws=wb.Sheets[name];const ref=ws["!ref"]??"A1:A1";const range=XLSX.utils.decode_range(ref);let nonempty=0;
+    for(let r=range.s.r;r<=range.e.r;r++){
+     const cells:any={},formulas:any={},cached:any={};let populated=false;
+     for(let c=range.s.c;c<=range.e.c;c++){
+      const addr=XLSX.utils.encode_cell({r,c}),cell=ws[addr];if(!cell)continue;
+      if(cell.v!==undefined&&cell.v!==null&&cell.v!==""){cells[colName(c)]=cell.v;cached[colName(c)]=cell.v;populated=true}
+      if(cell.f){formulas[colName(c)]="="+cell.f;populated=true}
+     }
+     if(!populated)continue;
+     nonempty++;
+     sourceRows.push({source_sheet:name,source_row_number:r+1,source_cell_range:colName(range.s.c)+(r+1)+":"+colName(range.e.c)+(r+1),row_kind:"source",raw_cells:cells,formula_cells:formulas,cached_values:cached});
+    }
+    sheetMeta.push({sheet_name:name,max_row:range.e.r+1,max_column:range.e.c+1,nonempty_rows:nonempty,candidate_rows:0,sheet_role:name.includes("Multi-Split")?"compatibility":name.includes("TTQ")?"configuration":name==="Raw Data"?"raw_catalogue":"catalogue"});
+   }
    const clean=(v:any)=>v===undefined||v===null||v===""?null:String(v).trim();
    const numeric=(v:any)=>v===undefined||v===null||v===""||!Number.isFinite(Number(v))?null:Number(v);
    const pick=(c:any,m:Record<string,string>)=>Object.fromEntries(Object.entries(m).map(([k,col])=>[k,c[col]]).filter(([,v])=>v!==undefined&&v!==null&&v!==""));
@@ -113,21 +130,6 @@ function WorkbookImportPanel({db}:{db:any}){
     else if(group.length>1){for(let i=1;i<group.length;i++){group[i].candidate_status="duplicate";group[i].conflict_notes="Repeated pairing retained with its original worksheet and row reference."}}
    }
 
-   for(const name of selected){
-    const ws=wb.Sheets[name];const ref=ws["!ref"]??"A1:A1";const range=XLSX.utils.decode_range(ref);let nonempty=0;
-    for(let r=range.s.r;r<=range.e.r;r++){
-     const cells:any={},formulas:any={},cached:any={};let populated=false;
-     for(let c=range.s.c;c<=range.e.c;c++){
-      const addr=XLSX.utils.encode_cell({r,c}),cell=ws[addr];if(!cell)continue;
-      if(cell.v!==undefined&&cell.v!==null&&cell.v!==""){cells[colName(c)]=cell.v;cached[colName(c)]=cell.v;populated=true}
-      if(cell.f){formulas[colName(c)]="="+cell.f;populated=true}
-     }
-     if(!populated)continue;
-     nonempty++;
-     sourceRows.push({source_sheet:name,source_row_number:r+1,source_cell_range:colName(range.s.c)+(r+1)+":"+colName(range.e.c)+(r+1),row_kind:"source",raw_cells:cells,formula_cells:formulas,cached_values:cached});
-    }
-    sheetMeta.push({sheet_name:name,max_row:range.e.r+1,max_column:range.e.c+1,nonempty_rows:nonempty,candidate_rows:0,sheet_role:name.includes("Multi-Split")?"compatibility":name.includes("TTQ")?"configuration":name==="Raw Data"?"raw_catalogue":"catalogue"});
-   }
    setMessage("Workbook recognised. Registering "+sourceRows.length.toLocaleString("en-GB")+" source rows across "+selected.length+" worksheets…");
    const invoke=async(body:any)=>{const {data,error}=await db.functions.invoke("import-full-workbook",{body:{fingerprint,...body}});if(error)throw new Error(error.message);if(data?.error)throw new Error(data.error);return data};
    await invoke({action:"start",sheets:sheetMeta});
