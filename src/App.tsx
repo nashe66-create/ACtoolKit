@@ -1,61 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
-import { createClient, type User } from "@supabase/supabase-js";
-import * as XLSX from "xlsx";
+import { createClient } from "@supabase/supabase-js";
 
 type Section = "Overview" | "Product catalogue" | "Import workbook" | "Compatibility" | "Data review";
-type ImportRow = Record<string, unknown> & { _source_row: number };
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const supabaseKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
 const supabase = supabaseUrl && supabaseKey ? createClient(supabaseUrl, supabaseKey) : null;
 
-function value(v: unknown) {
-  return v === null || v === undefined ? null : typeof v === "string" ? v.trim() || null : v;
-}
-function textValue(v: unknown) {
-  return v === null || v === undefined ? "" : String(v).trim();
-}
-function parseWorkbook(file: File): Promise<ImportRow[]> {
-  return file.arrayBuffer().then((buffer) => {
-    const workbook = XLSX.read(buffer, { type: "array", cellDates: true });
-    const sheet = workbook.Sheets["Raw Data"];
-    if (!sheet) throw new Error('The workbook does not contain a sheet named "Raw Data".');
-    const matrix = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, raw: true, defval: null });
-    return matrix.slice(4).flatMap((r, index) => {
-      if (!r || !r.some((v) => v !== null && v !== "")) return [];
-      const indoor = value(r[1]);
-      const outdoor = value(r[2]);
-      const brand = value(r[15]);
-      if (!indoor || !outdoor || !brand) return [];
-      return [{
-        Conc: `${indoor}/${outdoor}`,
-        Indoor: indoor,
-        Outdoor: outdoor,
-        kW: value(r[3]),
-        Indoor_reference: value(r[4]),
-        Outdoor_reference: value(r[5]),
-        Remote: value(r[6]),
-        Panel: value(r[7]),
-        WiFi: value(r[8]),
-        "Alternate Controls": value(r[9]),
-        Liquid: value(r[10]),
-        Gas: value(r[11]),
-        "Pipe Run": value(r[12]),
-        "Core/Cable Size": value(r[13]),
-        "Fuse Size": value(r[14]),
-        Brand: brand,
-        _source_row: index + 5,
-      }];
-    });
-  });
-}
-
 export default function App() {
   const [section, setSection] = useState<Section>("Overview");
-  const [file, setFile] = useState<File | null>(null);
-  const [rows, setRows] = useState<ImportRow[]>([]);
-  const [parseError, setParseError] = useState("");
-  const [importBusy, setImportBusy] = useState(false);
-  const [importResult, setImportResult] = useState<any>(null);
   const [query, setQuery] = useState("");
   const [manufacturer, setManufacturer] = useState("All manufacturers");
   const [products, setProducts] = useState<any[]>([]);
@@ -70,7 +22,7 @@ export default function App() {
       supabase.from("product_models").select("id,model_code,model_name,product_type,source_status,manufacturers(name)").order("model_code").limit(500),
       supabase.from("manufacturers").select("name").order("name"),
     ]);
-    if (productError) setAuthMessage(productError.message);
+    if (productError) console.error("Catalogue load failed", productError);
     setProducts(productData ?? []);
     setManufacturers((manufacturerData ?? []).map((m: any) => m.name));
     setLoadingProducts(false);
@@ -83,51 +35,21 @@ export default function App() {
       && (manufacturer === "All manufacturers" || brand === manufacturer);
   }), [products, query, manufacturer]);
 
-  async function chooseFile(next: File | null) {
-    setFile(next); setRows([]); setParseError(""); setImportResult(null);
-    if (!next) return;
-    try {
-      const parsed = await parseWorkbook(next);
-      if (!parsed.length) throw new Error("No usable product rows were found in Raw Data.");
-      setRows(parsed);
-    } catch (err) { setParseError(err instanceof Error ? err.message : "Unable to read this workbook."); }
-  }
-  async function importWorkbook() {
-    if (!supabase || !file || !rows.length) return;
-    setImportBusy(true); setParseError(""); setImportResult(null);
-    const fileBytes = await file.arrayBuffer();
-    const digest = await crypto.subtle.digest("SHA-256", fileBytes);
-    const sourceFingerprint = Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
-    const { data, error } = await supabase.functions.invoke("import-ac-quick-selector", { body: { rows, source_fingerprint: sourceFingerprint } });
-    if (error) {
-      const detail = data?.error || error.message;
-      setParseError(detail);
-    } else {
-      setImportResult(data);
-      await refreshCatalogue();
-    }
-    setImportBusy(false);
-  }
-
   const nav: Section[] = ["Overview", "Product catalogue", "Import workbook", "Compatibility", "Data review"];
-  const brandCounts = rows.reduce<Record<string, number>>((acc, row) => {
-    const brand = textValue(row.Brand); acc[brand] = (acc[brand] ?? 0) + 1; return acc;
-  }, {});
-  const duplicateCount = rows.length - new Set(rows.map((r) => [r.Brand, r.Indoor, r.Outdoor].join("|"))).size;
 
   return <div className="shell">
     <aside className="side">
       <div className="brand"><b>AC</b> ACtoolkit</div><small>WORKSPACE</small>
       {nav.map((n) => <button className={section === n ? "active" : ""} onClick={() => setSection(n)} key={n}>{n}</button>)}
-      <footer>"● Public read-only workspace"</footer>
+      <footer>● Public read-only workspace</footer>
     </aside>
     <main>
-      <header><div><small>PRODUCT INTELLIGENCE</small><h1>{section}</h1></div><span>"Public workspace"</span></header>
+      <header><div><small>PRODUCT INTELLIGENCE</small><h1>{section}</h1></div><span>Public workspace</span></header>
       {!supabase && <section className="panel warning"><b>Configuration required</b><p>Add the Supabase project URL and publishable key to the deployment environment.</p></section>}
       {section === "Overview" && <>
         <section className="hero"><small>ACR PRODUCT WORKSPACE</small><h2>Product information, in one place.</h2><p>Build a trusted catalogue of products, technical attributes, accessories and evidence.</p></section>
         <div className="stats">
-          <article><small>Product records</small><h2>{products.length}</h2><p>"Loaded from the catalogue"</p></article>
+          <article><small>Product records</small><h2>{products.length}</h2><p>Loaded from the catalogue</p></article>
           <article><small>Verified products</small><h2>{products.filter(p => p.source_status === "approved").length}</h2><p>Approved records only</p></article>
           <article><small>Manufacturers</small><h2>{manufacturers.length}</h2><p>Active catalogue manufacturers</p></article>
         </div>
@@ -173,12 +95,4 @@ export default function App() {
   </div>;
 }
 
-function AuthPanel({email,setEmail,password,setPassword,busy,message,onSubmit}:{email:string;setEmail:(v:string)=>void;password:string;setPassword:(v:string)=>void;busy:boolean;message:string;onSubmit:(e:React.FormEvent)=>void}) {
-  return <section className="auth-panel"><h3>Sign in to ACtoolkit</h3><p>Use an invited account to access the internal catalogue. Workbook imports require a product admin or system admin account.</p>
-    <form onSubmit={onSubmit}><label>Email<input type="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@company.com"/></label>
-      <label>Password<input type="password" required value={password} onChange={e=>setPassword(e.target.value)} /></label>
-      <button className="primary" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button></form>
-    {message && <p className="note">{message}</p>}
-  </section>;
-}
 function Placeholder({title,text}:{title:string;text:string}) { return <section className="panel placeholder"><h3>{title}</h3><p>{text}</p><small>Workspace in development</small></section>; }
