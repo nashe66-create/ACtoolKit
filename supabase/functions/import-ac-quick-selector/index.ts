@@ -100,13 +100,13 @@ Deno.serve(async (req: Request) => {
     ["indoor_unit_code", "Indoor unit model", "text", null],
     ["outdoor_unit_code", "Outdoor unit model", "text", null],
     ["nominal_capacity_kw", "Nominal capacity", "number", "kW"],
-    ["remote_control", "Remote control", "text", null],
+    ["remote_controller", "Remote controller", "text", null],
     ["panel", "Panel", "text", null],
-    ["wifi", "Wi-Fi", "text", null],
+    ["wifi_adapter", "Wi-Fi adapter", "text", null],
     ["alternate_controls", "Alternate controls", "text", null],
     ["liquid_pipe_size", "Liquid pipe size", "number", "in"],
     ["gas_pipe_size", "Gas pipe size", "number", "in"],
-    ["maximum_pipe_run", "Maximum pipe run", "number", "m"],
+    ["max_pipe_run", "Maximum pipe run", "number", "m"],
     ["core_cable_size", "Core / cable size", "text", null],
     ["fuse_size", "Fuse size", "number", "A"],
   ] as const;
@@ -152,9 +152,9 @@ Deno.serve(async (req: Request) => {
     manufacturer_id: manufacturerIds.get(String(r.Brand).trim()),
     model_code: String(r.Conc).trim(),
     model_name: String(r.Conc).trim(),
-    product_type: "air_conditioning_system_pair",
+    product_type: "air_conditioning_pairing",
     lifecycle_status: "unknown",
-    source_status: "imported",
+    source_status: "unverified",
     raw_source_data: r,
   }));
   const { error: modelError } = await adminClient.from("product_models")
@@ -177,13 +177,13 @@ Deno.serve(async (req: Request) => {
       ["indoor_unit_code", r.Indoor, "text"],
       ["outdoor_unit_code", r.Outdoor, "text"],
       ["nominal_capacity_kw", r["kW"], "number"],
-      ["remote_control", r.Remote, "text"],
+      ["remote_controller", r.Remote, "text"],
       ["panel", r.Panel, "text"],
-      ["wifi", r.WiFi, "text"],
+      ["wifi_adapter", r.WiFi, "text"],
       ["alternate_controls", r["Alternate Controls"], "text"],
       ["liquid_pipe_size", r.Liquid, "number"],
       ["gas_pipe_size", r.Gas, "number"],
-      ["maximum_pipe_run", r["Pipe Run"], "number"],
+      ["max_pipe_run", r["Pipe Run"], "number"],
       ["core_cable_size", r["Core/Cable Size"], "text"],
       ["fuse_size", r["Fuse Size"], "number"],
     ] as const;
@@ -197,7 +197,7 @@ Deno.serve(async (req: Request) => {
         value_text: type === "text" ? String(value) : null,
         value_number: type === "number" && Number.isFinite(Number(value)) ? Number(value) : null,
         raw_value: String(value),
-        source_status: "imported",
+        source_status: "unverified",
       });
     }
     evidence.push({
