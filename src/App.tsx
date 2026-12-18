@@ -35,7 +35,7 @@ export default function App() {
       && (manufacturer === "All manufacturers" || brand === manufacturer);
   }), [products, query, manufacturer]);
 
-  const nav: Section[] = ["Overview", "Product catalogue", "Import workbook", "Compatibility", "Data review"];
+  const nav: Section[] = ["Overview", "Product catalogue", "Import status", "Compatibility", "Data review"];
 
   return <div className="shell">
     <aside className="side">
@@ -50,7 +50,7 @@ export default function App() {
         <section className="hero"><small>ACR PRODUCT WORKSPACE</small><h2>Product information, in one place.</h2><p>Build a trusted catalogue of products, technical attributes, accessories and evidence.</p></section>
         <div className="stats">
           <article><small>Product records</small><h2>{products.length}</h2><p>Loaded from the catalogue</p></article>
-          <article><small>Verified products</small><h2>{products.filter(p => p.source_status === "approved").length}</h2><p>Approved records only</p></article>
+          <article><small>Approved products</small><h2>{products.filter(p => p.source_status === "approved").length}</h2><p>Approved records only</p></article>
           <article><small>Manufacturers</small><h2>{manufacturers.length}</h2><p>Active catalogue manufacturers</p></article>
         </div>
         <section className="panel"><h3>Catalogue access</h3><p>This workspace is currently open without sign-in and is read-only. Administrative changes are handled separately.</p></section>
@@ -73,14 +73,23 @@ export default function App() {
           {!loadingProducts && !filteredProducts.length && <p>No matching product records.</p>}
         </>
       </section>}
-      {section === "Import workbook" && <section className="panel">
+      {section === "Import status" && <section className="panel">
         <h3>Import AC Quick Selector</h3>
         <p>The AC Quick Selector workbook has been imported. The source audit and technical review queue are now available in the production database.</p>
         <div className="import-summary"><div><small>Source rows retained</small><b>242</b></div><div><small>Unique model pairings</small><b>233</b></div><div><small>Held for review</small><b>4</b></div></div>
         <p className="note">229 pairings have imported attributes (2,721 attribute values). Eight source rows across four conflicting pairings are held for review; five blank rows remain in the audit. All values are unverified and no compatibility is inferred.</p>
       </section>}
       {section === "Compatibility" && <Placeholder title="Compatibility workspace" text="Compatibility will use explicit, evidence-backed rules. An accessory link alone will never imply confirmed compatibility."/>}
-      {section === "Data review" && <Placeholder title="Data review queue" text="Imported information retains its original value, source and review status. Only approved records support technical recommendations."/>}
+      {section === "Data review" && <section className="panel">
+        <h3>Technical review queue</h3>
+        <p>These pairings have conflicting source values. Their attributes have not been promoted into the catalogue.</p>
+        {products.filter(p => p.source_status === "under_review").map(p => <article className="product" key={p.id}>
+          <div><b>{p.model_code}</b><p>{p.manufacturers?.name ?? "Manufacturer not set"} · Conflicting workbook rows</p></div>
+          <span className="status">Under review</span>
+        </article>)}
+        {!products.some(p => p.source_status === "under_review") && <p>No records currently require technical review.</p>}
+        <p className="note">Review the original source rows and confirm values against manufacturer documentation before approving any technical attributes.</p>
+      </section>}
     </main>
   </div>;
 }
