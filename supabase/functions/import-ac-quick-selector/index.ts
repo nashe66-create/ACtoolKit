@@ -65,7 +65,7 @@ Deno.serve(async (req: Request) => {
       source_name: sourceName,
       source_type: "internal_product_dataset",
       publisher: "Internal product dataset",
-      trust_level: "internal_source",
+      trust_level: "internal_unverified",
       notes: "Imported source worksheet. Values are unverified until reviewed against evidence.",
     }).select("id").single();
     if (error) return json({ error: error.message }, 500);
