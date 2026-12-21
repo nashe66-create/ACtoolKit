@@ -43,6 +43,12 @@ Establish a consistent, maintainable application shell and shared design foundat
 - User reports that they have tested the deployed application and it seems to be working as expected.
 - This is recorded as a positive manual smoke-test result. The specific pages, viewport sizes and test scenarios were not itemised, so it does not yet evidence every acceptance criterion or replace automated typecheck/build and accessibility checks.
 
+### Test execution attempt — 21 December 2026
+- Checked the latest GitHub Actions runs. The two previous deployment workflows both failed at the Node setup step before dependency installation or typecheck/build.
+- The job log identifies the blocker: `actions/setup-node@v4` was configured with npm caching, but the repository has no `package-lock.json`, `npm-shrinkwrap.json` or `yarn.lock`. The install and typecheck/build steps were therefore skipped. These failures are infrastructure/configuration failures, not evidence of a source-code test failure.
+- Attempted to obtain a local checkout to run the commands directly, but the execution environment could not resolve GitHub, so no local test was run.
+- Result: automated typecheck and production build remain **not executed**. No pass is claimed. The user has separately reported a successful manual smoke test of the deployed app.
+
 ### Verification still required
 - No local `npm run typecheck` or `npm run build` command was executed in this session.
 - The deployed Worker URL could not be inspected with the available browser retrieval tool, so page-by-page browser behaviour and mobile rendering remain unverified.
