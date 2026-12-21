@@ -50,6 +50,14 @@ Make the product catalogue a reliable, system-type-led entry point into individu
 - Initial code review confirms the catalogue and product detail flows exist in the App entry point, but remain tightly coupled to it.
 - Identified first investigation targets: canonical system-type source, 500-row catalogue cap, query/loading/error handling, document RLS and status/provenance display.
 
+### Live schema and catalogue audit — 21 December 2026
+- Confirmed `product_models.category_id` references the `product_categories` hierarchy. This is the canonical classification path available in the current schema, so model-code prefix inference should not be treated as the long-term source of truth.
+- Live query: 259 total product models; 27 have source_status `verified` (none returned as approved in the status breakdown); 233 have no category_id; 26 have a category_id.
+- Of the 26 categorised models, 13 are in Outdoor Units and 13 in Wall Mounted. Existing category records also include Cassette, Ducted, Floor and Ceiling, Multi-Split, Ventilation and Controls and Accessories, but those categories currently have no linked product models.
+- This means category_id is currently too incomplete to replace the existing classification for the whole catalogue without hiding most products. The next implementation must use canonical categories where populated and keep inferred classifications explicitly provisional for uncategorised models; no bulk category assignment should be made without validated source mapping.
+- The initial App query fetches at most 500 product models, while the current live total is 259, so the cap is not currently truncating this dataset. Revisit if the catalogue grows; pagination is not an immediate blocker.
+- The public product model query currently includes source_status `verified` and `approved`; the live breakdown returned 27 verified and no approved rows. Keep this visibility rule unless the data governance model is changed deliberately.
+
 ## Files changed
 - docs/sprints/sprint-02-catalogue-product-detail.md
 - docs/sprints/README.md
