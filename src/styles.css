@@ -56,3 +56,15 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .catalogue-heading-actions{display:flex;align-items:center;gap:10px}.catalogue-heading-actions>span{background:#e6f0e9;color:#527b67;padding:7px 10px;border-radius:30px;font-size:10px}
 .evidence-workspace{max-width:1100px}.evidence-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0}.evidence-form label,.evidence-wide{display:flex;flex-direction:column;gap:6px;color:#536b60;font-size:11px;font-weight:600}.evidence-form input,.evidence-form select,.evidence-wide textarea,.evidence-review-actions input{width:100%;min-height:39px;border:1px solid #dfe8e2;border-radius:7px;background:#fff;padding:9px 11px;font:12px 'DM Sans';color:#244b3d}.evidence-wide{margin:12px 0 16px}.evidence-review-list{margin-top:26px}.evidence-review-list h3{font:700 15px Manrope}.evidence-review-item{border:1px solid #e4ece7;border-radius:9px;padding:15px;margin:12px 0;background:#fbfdfb}.evidence-review-item blockquote{margin:10px 0;padding:10px 13px;border-left:3px solid #a8cdb8;background:#f2f7f3;color:#50665a;font-size:12px}.evidence-review-item p{font-size:11px;color:#65796d}.evidence-review-item a,.evidence-reference a{color:#286b53;font-weight:600}.evidence-review-actions{display:grid;grid-template-columns:minmax(160px,1fr) auto auto auto;gap:7px;margin-top:14px}.evidence-review-actions button{white-space:nowrap}.evidence-reference{display:block;color:#547e68!important;margin-top:4px}.evidence-review-item .section-heading{gap:12px}
 @media(max-width:760px){.evidence-form{grid-template-columns:1fr}.evidence-review-actions{grid-template-columns:1fr 1fr}.evidence-review-actions input{grid-column:1/-1}.catalogue-heading-actions{align-items:flex-end;flex-direction:column}}
+
+
+/* System-type-led catalogue and product relationship priority */
+.role-filter{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0 4px}
+.role-filter button{border:1px solid #dfe8e2;background:#fff;color:#587064;border-radius:20px;padding:8px 13px;font:600 10px 'DM Sans';cursor:pointer;text-transform:capitalize}
+.role-filter button.active{background:#1f604a;border-color:#1f604a;color:#fff}
+.related-equipment-panel{margin-top:14px;border-color:#cfe1d6}
+.related-equipment-panel .section-heading{align-items:flex-start}
+.related-equipment-panel .section-heading>span{background:#edf5ef;color:#47765d;white-space:nowrap}
+.related-equipment-panel h3{font:700 15px Manrope;margin:0 0 4px}
+.related-equipment-panel .section-heading p{margin:0 0 8px}
+@media(max-width:600px){.role-filter{gap:5px}.role-filter button{padding:8px 10px}.related-equipment-panel .section-heading{gap:8px}}
