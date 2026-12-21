@@ -1,0 +1,20 @@
+export type Section =
+  | "Overview"
+  | "Product catalogue"
+  | "Room calculator"
+  | "System selector"
+  | "Compare models"
+  | "Compatibility"
+  | "Data review"
+  | "Workbook import";
+
+export const navigation: readonly { section: Section; icon: string }[] = [
+  { section: "Overview", icon: "⌂" },
+  { section: "Product catalogue", icon: "▦" },
+  { section: "Room calculator", icon: "▣" },
+  { section: "System selector", icon: "⚙" },
+  { section: "Compare models", icon: "⇄" },
+  { section: "Compatibility", icon: "⌁" },
+  { section: "Data review", icon: "◉" },
+  { section: "Workbook import", icon: "⇧" },
+];
