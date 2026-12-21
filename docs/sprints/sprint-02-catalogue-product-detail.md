@@ -58,6 +58,16 @@ Make the product catalogue a reliable, system-type-led entry point into individu
 - The initial App query fetches at most 500 product models, while the current live total is 259, so the cap is not currently truncating this dataset. Revisit if the catalogue grows; pagination is not an immediate blocker.
 - The public product model query currently includes source_status `verified` and `approved`; the live breakdown returned 27 verified and no approved rows. Keep this visibility rule unless the data governance model is changed deliberately.
 
+### Implementation progress — 21 December 2026
+- Updated the product model query to retrieve the related `product_categories.name` field from Supabase.
+- `systemType()` now prefers the canonical category name when populated. It normalises the existing `Wall Mounted` and `Floor and Ceiling` labels for the catalogue, and only falls back to model-code/product-type inference when no category is assigned.
+- Uncategorised products are labelled as having a provisional classification in product cards and product detail headers. No bulk category assignment or inferred database write was made.
+- Removed catalogue source-status filter options that could never match the public catalogue query (`unverified`, `imported`, `under_review`). The filter now offers only `verified` and `approved`, matching the fetched dataset.
+- Added explicit product-detail loading and query-error feedback. A failure in any detail query now produces a visible warning instead of silently presenting empty panels as if no data exists.
+- Live data audit confirmed 259 models, 27 verified, 233 without category_id and 26 with category_id. Only 13 are in Wall Mounted and 13 in Outdoor Units; other configured categories currently have no linked models.
+- CI run 50802224323 passed dependency installation, `npm run typecheck` and `npm run build` for commit `a817c38f861e83a96267bc784be37b5b67c53183`.
+- Cloudflare deployment list shows a new 100% traffic deployment at 2026-12-21T12:37:44Z, after the latest code commit and CI run. Deployment is recorded separately from functional browser testing.
+
 ## Files changed
 - docs/sprints/sprint-02-catalogue-product-detail.md
 - docs/sprints/README.md
