@@ -116,3 +116,61 @@ The public catalogue query in `App.tsx` reads product models with `source_status
 
 ## Current sprint status
 Audit is partially complete. Repository inventory, key component review, live table counts and selected RLS policies have been inspected. The remaining checks above are still open; Sprint 0 is not yet closed.
+
+## Final Sprint 0 verification — 21 December 2026
+
+### Workbook formula check — completed
+The original workbook was opened and the `Quick Calc` worksheet formulas and cached values were inspected directly.
+
+Verified calculation:
+- Room volume = length × width × height.
+- Empty-room cooling watts = room volume × 40 W/m³.
+- Additional gains = people × 150 W + printers × 250 W + computers × 200 W + coffee machines × 500 W.
+- Total watts = empty-room watts + additional gains.
+- Displayed cooling capacity = total watts ÷ 1,000, expressed in kW.
+
+The current `RoomCalculator.tsx` implementation matches these formula constants and arithmetic. The workbook labels it as rough guidance and states that the on-site engineer is responsible for accurately determining sufficient room capacity. The app should retain that limitation. The formula claim is now verified against the workbook's `Quick Calc` sheet.
+
+### Workbook tool inventory
+The workbook includes dedicated worksheets for Quick Calc, Quick Calc LP, Co2 Calc, Vent Quick Calc, MLP, DLP, TTQ Calculator, TTQ Back Door, VRV Selection Requirements, Daikin VAM's, manufacturer product sheets and multi-split selection sheets. These are useful source references for later calculator and selector sprints. Formula-driven front sheets and cached selections must not be treated as a complete compatibility matrix.
+
+### Edge Function reconciliation — completed
+The live Supabase project lists three active Edge Functions:
+- `import-ac-quick-selector` (version 5)
+- `import-full-workbook` (version 3)
+- `review-ac-candidates` (version 1)
+
+The app calls `import-full-workbook`, and that function is active in Supabase. Its source was missing from the repository. The deployed version 3 source has now been added at:
+`supabase/functions/import-full-workbook/index.ts`
+
+The existing `import-ac-quick-selector` and `review-ac-candidates` source files are present in the repository. Both import and review functions validate the caller's session and require an active product_admin or system_admin profile. The full workbook importer enforces a registered SHA-256 fingerprint, validates source references and stores candidates as unreviewed/conflict/duplicate/needs_mapping rather than automatically approving technical data.
+
+### Document RLS recursion — reproduced and fixed
+- Before the change, an anonymous-role query against `documents` failed with PostgreSQL error 42P17: infinite recursion detected in policy for relation `documents`.
+- The circular policy dependency came from the anonymous `documents` policy checking `product_model_documents` and `product_models`, while the anonymous `product_model_documents` policy also checked `documents`.
+- Added migration `supabase/migrations/20261221150000_fix_document_rls_recursion.sql`.
+- The migration introduces `public.is_public_product_document(uuid)`, a stable SECURITY DEFINER helper with a fixed search path, then replaces the anonymous documents policy to use that helper.
+- The migration was applied successfully to the live Supabase project.
+- Follow-up anonymous-role queries against both `documents` and `product_model_documents` succeeded without recursion. The tested counts were 1 visible document and 1 visible model-document link.
+- Authenticated document access remains governed by the existing broad authenticated SELECT policies and should be reviewed before introducing additional roles or private documents.
+
+### Confirmed remaining technical limitations
+- No validated multi-split combination records exist yet (0 rows).
+- The existing 13 product relationships are not proof of a complete compatibility matrix.
+- The catalogue's system-type grouping is currently inferred from model-code prefixes in `App.tsx`; a canonical system-type field remains a future data-model improvement.
+- The application still has a large monolithic `App.tsx` containing navigation, data access, product detail and multiple page render paths.
+- The workbook importer is now represented in GitHub, but the deployment source is currently the live Supabase function. A future controlled release process should ensure source and deployed function versions remain aligned.
+
+### Checks not performed
+- A local `npm run typecheck` and `npm run build` were not run because a local repository checkout/build environment was not available in this audit session.
+- Browser-based end-to-end tests were not run.
+- Authenticated document visibility and role-specific access were not tested with a live user session.
+- No attempt was made to populate or approve multi-split combinations without authoritative manufacturer evidence.
+
+These are explicit verification gaps, not passed checks.
+
+## Sprint 0 exit assessment
+
+**Sprint 0 audit work is complete.** The repository and page structure, core data tables, selected RLS policies, Edge Function inventory, workbook calculator formula and key data limitations have been documented. The document RLS recursion was reproduced, fixed and re-tested; the deployed workbook import function source has been added to GitHub.
+
+Sprint 0 is closed as an audit and baseline sprint, with the test limitations above carried into Sprint 1's quality checklist. No broad application refactor was made during the audit.
