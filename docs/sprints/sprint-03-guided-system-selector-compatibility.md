@@ -174,3 +174,8 @@ The route SKU table currently contains 80 rows: 69 MXM verified, seven MXF under
 The guided selector now filters indoor choices by route and indoor style (wall mounted, cassette, ducted/concealed, ceiling suspended, floor standing and concealed floor standing) and supports exact model-code search. Manufacturer choices are currently limited to Daikin because the three live route records are Daikin routes; manufacturers without route evidence are not presented as selectable.
 
 The latest UI refinement commit is `f07e0e0`. No CI run was returned for this commit at the time of the record update. The earlier selector wiring commit `1d80f23` passed CI run 49 (typecheck and production build).
+
+
+### Route naming correction — 21 December 2026
+
+The guided selector exposes exactly two Multi-Split platforms: **Sensira Multi (MXF)** and **Daikin Multi (MXM)**. MWXM / Multi+ is not an available selector route and must not be shown as a third choice. The platform name and short explanation are repeated at the indoor-unit selection step so sales users can see which product family they are configuring. MXM is explicitly distinguished from Sensira Multi.
