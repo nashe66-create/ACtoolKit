@@ -31,9 +31,11 @@ Establish a consistent, maintainable application shell and shared design foundat
 ## Implementation log
 ### 21 December 2026
 - Created Sprint 1 record.
-- Extracted the navigation model into a dedicated module as the first low-risk boundary.
-- Began consolidating global visual values into CSS custom properties.
+- Extracted the navigation section type and icon metadata into `src/app/navigation.ts`.
+- Updated `src/App.tsx` to consume the extracted navigation metadata and added `aria-current` to the active navigation item.
+- Added the first shared CSS custom properties to `src/styles.css` for brand colours, surfaces, borders, radii, spacing, typography and focus treatment; the page background and sidebar now consume tokens.
 - No business logic or database behaviour intentionally changed.
+- Next: extract the persistent shell into a reusable layout component, then run typecheck/build and inspect responsive behaviour.
 
 ## Acceptance criteria
 - Navigation section type and metadata are defined outside `App.tsx`.
