@@ -176,3 +176,20 @@ Sprint 2 implements the preserved sizing context, multiple-room capture and clea
 3. Reproduce product document query behaviour and review RLS safely.
 4. Review attribute provenance and document/media status fields before refining the detail UI.
 5. Implement the smallest catalogue/detail improvements and test them before wider refactoring.
+
+
+### Selector workflow correction — 21 December 2026
+- The System Selector is an independent sales workflow. Opening it directly must not display a room-sizing prompt, carry over a previous room-sizing session, or apply a room-load filter.
+- Room Sizing remains a separate tool with its own entry point. A user who deliberately starts in Room Sizing may hand its result into the selector; only that explicit hand-off may populate sizing context. Navigating directly to the selector clears any previously retained sizing context.
+- Removed the empty-state "Add room sizing" prompt from the selector. The direct Multi-Split route now asks the salesperson to select indoor units, not to configure rooms.
+- This separates the tools' default journeys. The optional hand-off remains available for a sizing-led sale.
+
+### Multi-Split source and data gap — 21 December 2026
+- Live Supabase audit: `multi_split_approved_combinations` contains 0 rows. There are 13 verified indoor-unit models, and all 13 currently have a verified `nominal_cooling_capacity_kw` attribute.
+- The current selector therefore cannot confirm any complete Multi-Split combination from its database, regardless of what the workbook's legacy selector appears to return.
+- The uploaded selector comparison workbook identifies three separate routes: Sensira / MXF, standard Multi / MXM and Multi+ / MWXM. It records that the existing workbook has some MXF combination candidates, incomplete MXM coverage, and no MWXM outdoor/combination records. It also warns that the legacy selector can return an MXM closest match for an MXF selection.
+- The uploaded route-separated MXM interim workbook explicitly excludes MWXM. That exclusion is a limitation of that interim dataset, not a decision to omit Multi+ from the ACToolKit product.
+- Current official Daikin UK product pages identify Multi+ outdoor models including 4MWXM-A9 and 5MWXM-A9. Daikin's Stylish brochure also publishes an individual indoor-size connectability matrix with separate 4/5-port Multi+ columns (4MWXM52A9, 5MWXM68A9 and 5MWXM90A9). This is individual connectability evidence only; it does not approve a complete indoor combination or replace Daikin's full selection/design check.
+- The next data implementation must load and keep separate the Sensira/MXF, standard Multi/MXM and Multi+/MWXM routes; map exact indoor SKUs and outdoor models; record source document/page and evidence status; enforce route separation; and distinguish individual indoor/outdoor connectability from whole-system combination approval.
+- Do not populate `multi_split_approved_combinations` from capacity sums, approximate matching, or the individual connectability matrix. Until complete combination evidence is loaded, the UI must say that whole-system compatibility cannot be confirmed.
+- CI run 50839440432 was queued after the selector workflow correction; its result and deployment/browser testing remain pending.
