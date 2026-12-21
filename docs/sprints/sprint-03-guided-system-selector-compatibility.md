@@ -88,7 +88,7 @@ The previously inserted 147 inferred MWXM family/size entries were downgraded to
 ## Current live data position
 
 At the latest check:
-- MXM: 343 compatibility rows, all under_review; nine outdoor model records.
+- MXM: 335 compatibility rows, all under_review; nine outdoor model records. The April 2026 source contains 343 intersections, so eight rows remain absent.
 - MWXM: three outdoor model records; no active verified compatibility matrix after inferred entries were downgraded.
 - MXF: four outdoor model records and four exact combination records; no separate individual connectability matrix rows.
 - The existing selector UI still queries complete approved combinations and offers a generic verified indoor list. It does not yet implement route-first guided selection.
@@ -140,8 +140,8 @@ The 69-SKU workbook catalogue and April 2026 source mapping are available, but t
 - Loaded the 69 exact MXM indoor SKUs from the April 2026 workbook, including the CVXM20B MXM-A9-only restriction.
 - Added seven FTXF Sensira candidate SKUs to the MXF route and four FBA single-indoor exceptions to the MWXM route, both deliberately held under_review pending current exact matrix reconciliation.
 - Added the SQL migration to the repository for reproducibility.
-- The selector now reads route-specific SKU records and only presents verified/approved SKU routes as selectable. It does not offer the held MXF/MWXM rows as verified equipment.
-- The selector preserves duplicate indoor selections, intersects individual connectability for MXM, applies indoor-count limits, and does not claim complete-system approval from individual connectability.
+- The selector now reads route-specific SKU records and only presents verified/approved SKU routes as selectable. It does not offer the held MXF/MWXM rows as verified equipment. The guided UI includes route-aware indoor-style and exact model search filters, a persistent five-step progress header, and selection review.
+- The selector preserves duplicate indoor selections, intersects individual connectability for MXM, applies indoor-count limits, and does not claim complete-system approval from individual connectability. Outdoor candidates are currently withheld because the verified/approved live matrix is not yet reconciled.
 - Multi+ tank and pipework constraints are surfaced in the route step; complete Multi+ indoor/outdoor selection remains blocked pending exact blue-dot transcription.
 
 ### Database safety correction
@@ -167,3 +167,10 @@ The route SKU table currently contains 80 rows: 69 MXM verified, seven MXF under
 4. Improve the guided selector with verified indoor style filters, capacity context, route-specific outdoor candidate explanations and evidence links.
 5. Add automated tests for mixed indoor types, duplicate SKUs, port limits, CVXM20B restrictions, mixed routes and unsupported selections.
 6. Run authenticated browser tests, then deploy only after the data and UI acceptance checks pass.
+
+
+### UI refinement update — 21 December 2026
+
+The guided selector now filters indoor choices by route and indoor style (wall mounted, cassette, ducted/concealed, ceiling suspended, floor standing and concealed floor standing) and supports exact model-code search. Manufacturer choices are currently limited to Daikin because the three live route records are Daikin routes; manufacturers without route evidence are not presented as selectable.
+
+The latest UI refinement commit is `f07e0e0`. No CI run was returned for this commit at the time of the record update. The earlier selector wiring commit `1d80f23` passed CI run 49 (typecheck and production build).
