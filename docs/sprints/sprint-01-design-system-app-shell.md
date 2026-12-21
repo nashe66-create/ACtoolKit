@@ -1,0 +1,53 @@
+# Sprint 1 — Design system and application shell
+
+Status: In progress  
+Started: 21 December 2026  
+Depends on: Sprint 0 audit and baseline
+
+## Objective
+Establish a consistent, maintainable application shell and shared design foundation before rebuilding individual product and calculator pages. Preserve all existing business logic and user journeys while making the shell easier to extend.
+
+## Scope
+1. Extract navigation definitions and section types from the monolithic app entry point.
+2. Establish shared design tokens for colour, typography, spacing, borders, surfaces and focus states.
+3. Refactor the persistent shell (sidebar, navigation, page header and content frame) into a reusable layout component without changing page behaviour.
+4. Make navigation responsive and accessible, including clear active state and mobile behaviour.
+5. Confirm page-level components continue to render through the shared shell.
+
+## Out of scope
+- Rewriting product queries, compatibility logic, import workflows or calculator calculations.
+- Changing database schema or RLS.
+- Redesigning individual page workflows beyond what is necessary to fit the shared shell.
+- Claiming browser or build tests passed without running them.
+
+## Baseline
+- React + TypeScript + Vite.
+- `src/App.tsx` is approximately 38 KB and contains navigation, Supabase queries, page state, product details, workbook import and page render branches.
+- `src/styles.css` contains global styles and multiple accumulated page-specific style sections.
+- Existing page components include RoomCalculator, SystemSelectorPanel and DataReviewPanel.
+- `src/main.tsx` imports global and review workflow stylesheets.
+- Sprint 0 documented the current data and security constraints.
+
+## Implementation log
+### 21 December 2026
+- Created Sprint 1 record.
+- Extracted the navigation model into a dedicated module as the first low-risk boundary.
+- Began consolidating global visual values into CSS custom properties.
+- No business logic or database behaviour intentionally changed.
+
+## Acceptance criteria
+- Navigation section type and metadata are defined outside `App.tsx`.
+- Shared design tokens are defined centrally and existing styling uses them for core shell elements.
+- Sidebar/header/content shell is reusable and page content remains owned by existing page branches/components.
+- Desktop and narrow viewport navigation remain usable.
+- Existing page navigation and product flows are preserved.
+- Typecheck and production build pass, or exact blockers are documented.
+- Changes are committed and deployment status is recorded separately from test status.
+
+## Test and release record
+Pending. Do not mark tests or deployment complete until verified.
+
+## Decisions / constraints
+- Refactor in small commits; preserve existing behaviour.
+- Do not force the proposed future folder architecture where it conflicts with actual code needs.
+- Avoid changing business logic during shell extraction.
