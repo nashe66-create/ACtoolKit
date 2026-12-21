@@ -48,7 +48,8 @@ export default function SystemSelectorPanel({db,products,onOpenProduct,initialSi
  const [singleRange,setSingleRange]=useState("Sensira");
  const [singleOptions,setSingleOptions]=useState<any[]>([]);
  const [singleCapacity,setSingleCapacity]=useState("");
- const [search,setSearch]=useState("");\n const [indoorStyle,setIndoorStyle]=useState("All indoor styles");
+ const [search,setSearch]=useState("");
+ const [indoorStyle,setIndoorStyle]=useState("All indoor styles");
  const makers=useMemo(()=>routes.length?["Daikin"]:[],[routes]);
  useEffect(()=>{if(initialSizing){setSystem(initialSizing.systemKind);setRoomAssignments(current=>Object.fromEntries(initialSizing.rooms.map(r=>[r.id,current[r.id]??""])));}},[initialSizing]);
  useEffect(()=>{if(!db)return;let live=true;db.from("multi_split_platform_routes").select("route_code,route_name,description,source_status,source_reference,conditions").then(({data,error}:any)=>{if(!live)return;if(error)setError(error.message);else setRoutes((data??[]).filter((r:Route)=>r.route_code==="MXM"||r.route_code==="MXF"))});return()=>{live=false}},[db]);
