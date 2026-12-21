@@ -105,7 +105,9 @@ Make the product catalogue a reliable, system-type-led entry point into individu
 - The initial data relationship audit confirmed 13 verified indoor-to-outdoor compatibility links, with the indoor models classified as Wall Mounted. These links are used to associate the related outdoor models with Wall Mount in the catalogue; compatibility status remains visible and is not inferred from matching model codes.
 - Redesigned product detail hierarchy so the related indoor/outdoor model panel appears immediately below the product summary and before technical specification sections. It displays the linked model, equipment role, relationship type, compatibility status, conditions/notes where recorded, and a route to the related product record.
 - Added responsive styling for the secondary equipment-role filters and prominent related-equipment panel.
-- Automated typecheck/build and deployed status are pending for this increment. Browser/mobile and authenticated user-flow testing remain outstanding.
+- CI run 50805604766 passed for commit `cc0d39a88be9ff1e3c7a754f456f560d15a850c7` (dependency installation, typecheck and production build).
+- Cloudflare Worker deployment was confirmed at 2026-12-21T12:58:22Z, deployment `bf5ff6f7-5452-4805-a24f-8ad63fca1c6c`, with the new version receiving 100% traffic. Deployment confirmation is not a substitute for browser testing.
+- Browser/mobile and authenticated user-flow testing remain outstanding.
 - This design supersedes the earlier role-led catalogue experiment described above.
 
 ## Files changed
