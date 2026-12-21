@@ -1,6 +1,6 @@
 import {useEffect,useMemo,useState} from "react";
 import MultiSplitAdminPanel from "./MultiSplitAdminPanel";
-type Product={id:string;model_code:string;model_name:string|null;product_type:string|null;source_status:string;manufacturers?:{name:string}|{name:string}[]|null};
+type Product={id:string;model_code:string;model_name:string|null;product_type:string|null;source_status:string;lifecycle_status:string;manufacturers?:{name:string}|{name:string}[]|null};
 type Props={db:any;products:Product[];onOpenProduct:(p:Product)=>void;initialCapacity?:number|null};
 const maker=(p:Product)=>Array.isArray(p.manufacturers)?p.manufacturers[0]?.name??"":p.manufacturers?.name??"";
 export default function SystemSelectorPanel({db,products,onOpenProduct,initialCapacity}:Props){
