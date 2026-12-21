@@ -132,6 +132,18 @@ Sprint 2 implements the preserved sizing context, multiple-room capture and clea
 - Browser/mobile and authenticated user-flow testing remain outstanding.
 - This design supersedes the earlier role-led catalogue experiment described above.
 
+### Room-sizing context and Multi-Split preparation — 21 December 2026
+- Reworked the room calculator to support both Single-Split and Multi-Split sizing journeys.
+- Multi-Split sizing now captures multiple named rooms independently. Each room retains its dimensions, people/printer/computer/coffee-machine quantities, floor area, volume, empty-room allowance, additional heat-source allowance, total watts and calculated kW requirement.
+- The combined room load is displayed as a reference only. The UI explicitly states that this total does not establish outdoor-unit compatibility.
+- Replaced the previous single-number callback with a structured room-sizing context containing the system configuration and the full room records.
+- The App now retains this context while the user moves between the calculator and selector. The selector displays the individual room requirements and provides an edit route back to the calculator, which restores the previously entered room data.
+- Switching the calculator view between Single-Split and Multi-Split no longer deletes the additional room records; the Single-Split hand-off uses only the first room while preserving the others in the calculator state.
+- Changes committed across src/components/RoomCalculator.tsx, src/components/SystemSelectorPanel.tsx and src/App.tsx. Final implementation commit: e7490ea86849e69802ec7e311618ad5c6e0a243e.
+- CI run 50837158831 (run 35) passed dependency installation, TypeScript typecheck and production build for the final implementation commit.
+- The intermediate commits in this implementation sequence initially failed CI due to escaped newline characters in generated source. These were corrected; the final commit above passed CI.
+- Not yet deployed or browser-tested. This change does not yet assign a selected indoor unit to each room or validate room-by-room capacity against an outdoor unit. That is the next selector step; manufacturer combination limits and detailed compatibility rules remain Sprint 3 work.
+
 ## Files changed
 - docs/sprints/sprint-02-catalogue-product-detail.md
 - docs/sprints/README.md
