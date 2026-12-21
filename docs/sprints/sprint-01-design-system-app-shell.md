@@ -49,8 +49,15 @@ Establish a consistent, maintainable application shell and shared design foundat
 - Attempted to obtain a local checkout to run the commands directly, but the execution environment could not resolve GitHub, so no local test was run.
 - Result: automated typecheck and production build remain **not executed**. No pass is claimed. The user has separately reported a successful manual smoke test of the deployed app.
 
+### Build pipeline repair and automated verification — 21 December 2026
+- Added `.github/workflows/ci.yml` to run on pushes to `main`, pull requests targeting `main`, and manual dispatch.
+- Removed the npm cache dependency that required a committed lockfile. The workflow uses Node.js 22, installs the declared dependencies with `npm install --no-audit --no-fund`, then runs the project's existing typecheck and production build scripts.
+- GitHub Actions run **50801540775** completed successfully on commit `ddd7ce5a7075a09bb920f97c79e993a2b39d7d82`.
+- Results: dependency installation **passed**; `npm run typecheck` **passed**; `npm run build` **passed**.
+- This verifies TypeScript and the Vite production build in GitHub Actions. It does not constitute browser responsive/accessibility testing or prove every existing product workflow.
+
 ### Verification still required
-- No local `npm run typecheck` or `npm run build` command was executed in this session.
+- Automated `npm run typecheck` and `npm run build` both passed in GitHub Actions; no separate local command was executed in this session.
 - The deployed Worker URL could not be inspected with the available browser retrieval tool, so page-by-page browser behaviour and mobile rendering remain unverified.
 - Keyboard navigation and screen-reader behaviour have not been manually exercised.
 - No regression test suite or end-to-end tests were run.
@@ -65,10 +72,10 @@ Establish a consistent, maintainable application shell and shared design foundat
 - Changes are committed and deployment status is recorded separately from test status.
 
 ## Current assessment
-The main Sprint 1 shell implementation is now in place and deployed. Sprint 1 remains **in progress** until the outstanding build/typecheck and browser/accessibility checks can be completed and any resulting defects addressed.
+The main Sprint 1 shell implementation is in place and deployed. The automated typecheck and production build now pass. Sprint 1 remains **in progress** until detailed browser regression, responsive and accessibility checks are completed and any resulting defects addressed.
 
 ## Test and release record
-Deployment: Cloudflare Worker version 64 is serving 100% traffic. Typecheck, production build output, automated typecheck/build output, detailed browser regression coverage, responsive visual inspection and keyboard/screen-reader checks remain pending; deployment status must not be confused with test status.
+Deployment: Cloudflare Worker version 64 is serving 100% traffic. Typecheck, production build output, detailed browser regression coverage, responsive visual inspection and keyboard/screen-reader checks remain pending; deployment status must not be confused with test status.
 
 ## Decisions / constraints
 - Refactor in small commits; preserve existing behaviour.
