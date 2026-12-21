@@ -1,20 +1,40 @@
 import {useMemo,useState} from "react";
-
-type Props={onUseCapacity?:(kw:number)=>void};
-export default function RoomCalculator({onUseCapacity}:Props){
- const [length,setLength]=useState("5");const [width,setWidth]=useState("5");const [height,setHeight]=useState("2.4");
- const [people,setPeople]=useState("0");const [printers,setPrinters]=useState("0");const [computers,setComputers]=useState("0");const [coffeeMachines,setCoffeeMachines]=useState("0");
- const result=useMemo(()=>{const l=Number(length),w=Number(width),h=Number(height),valid=[l,w,h].every(v=>Number.isFinite(v)&&v>0);if(!valid)return null;
-  const area=l*w,volume=area*h,emptyWatts=volume*40;
-  const additionalWatts=(Math.max(0,Number(people)||0)*150)+(Math.max(0,Number(printers)||0)*250)+(Math.max(0,Number(computers)||0)*200)+(Math.max(0,Number(coffeeMachines)||0)*500);
-  const totalWatts=emptyWatts+additionalWatts;
-  return {area,volume,emptyWatts,additionalWatts,totalWatts,capacityKw:totalWatts/1000};
- },[length,width,height,people,printers,computers,coffeeMachines]);
- return <section className="panel"><div className="section-heading"><div><h2>Cooling capacity calculator</h2><p>Quick room sizing using the AC Quick Selector workbook method.</p></div><span>Preliminary estimate</span></div>
- <div className="filters"><label>Length (m)<input type="number" min="0.1" step="0.1" value={length} onChange={e=>setLength(e.target.value)}/></label><label>Width (m)<input type="number" min="0.1" step="0.1" value={width} onChange={e=>setWidth(e.target.value)}/></label><label>Height (m)<input type="number" min="0.1" step="0.1" value={height} onChange={e=>setHeight(e.target.value)}/></label></div>
- <h3>Additional heat sources</h3><p className="note">Enter the quantity of each item in the room. Workbook wattage allowances are applied automatically.</p>
- <div className="filters"><label>People (150 W each)<input type="number" min="0" step="1" value={people} onChange={e=>setPeople(e.target.value)}/></label><label>Printers (250 W each)<input type="number" min="0" step="1" value={printers} onChange={e=>setPrinters(e.target.value)}/></label><label>Computers (200 W each)<input type="number" min="0" step="1" value={computers} onChange={e=>setComputers(e.target.value)}/></label><label>Coffee machines (500 W each)<input type="number" min="0" step="1" value={coffeeMachines} onChange={e=>setCoffeeMachines(e.target.value)}/></label></div>
- {result&&<div className="calculator-result"><small>CALCULATED COOLING CAPACITY</small><h3>{result.capacityKw.toFixed(2)} kW</h3><p>{result.area.toFixed(1)} m² floor area · {result.volume.toFixed(1)} m³ room volume</p><div className="attribute"><span>Empty-room allowance (volume × 40 W/m³)</span><b>{Math.round(result.emptyWatts).toLocaleString("en-GB")} W</b></div><div className="attribute"><span>Additional heat sources</span><b>{Math.round(result.additionalWatts).toLocaleString("en-GB")} W</b></div><div className="attribute"><span>Total cooling requirement</span><b>{Math.round(result.totalWatts).toLocaleString("en-GB")} W</b></div><button onClick={()=>onUseCapacity?.(result.capacityKw)}>Use capacity in system selector →</button></div>}
- <p className="note">Method from the AC Quick Selector workbook: room volume (length × width × height) × 40 W/m³, plus additional heat-source allowances: people 150 W, printer 250 W, computer 200 W and coffee machine 500 W per item. This is a basic guide only. The workbook states that the on-site engineer is responsible for accurately determining sufficient room capacity. Confirm with a proper site assessment before specification.</p>
+export type RoomSizingRecord={id:string;name:string;length:number;width:number;height:number;people:number;printers:number;computers:number;coffeeMachines:number;area:number;volume:number;emptyWatts:number;additionalWatts:number;totalWatts:number;capacityKw:number};
+export type RoomSizingContext={systemKind:"Single-split"|"Multi-split";rooms:RoomSizingRecord[]};
+type RoomInput={id:string;name:string;length:string;width:string;height:string;people:string;printers:string;computers:string;coffeeMachines:string};
+type Props={onUseSizing?:(sizing:RoomSizingContext)=>void};
+const newRoom=(id:string):RoomInput=>({id,name:`Room ${id}`,length:"5",width:"5",height:"2.4",people:"0",printers:"0",computers:"0",coffeeMachines:"0"});
+function calculate(room:RoomInput):RoomSizingRecord|null{
+ const length=Number(room.length),width=Number(room.width),height=Number(room.height);
+ if(![length,width,height].every(v=>Number.isFinite(v)&&v>0))return null;
+ const people=Math.max(0,Number(room.people)||0),printers=Math.max(0,Number(room.printers)||0),computers=Math.max(0,Number(room.computers)||0),coffeeMachines=Math.max(0,Number(room.coffeeMachines)||0);
+ const area=length*width,volume=area*height,emptyWatts=volume*40;
+ const additionalWatts=people*150+printers*250+computers*200+coffeeMachines*500,totalWatts=emptyWatts+additionalWatts;
+ return {id:room.id,name:room.name.trim()||"Unnamed room",length,width,height,people,printers,computers,coffeeMachines,area,volume,emptyWatts,additionalWatts,totalWatts,capacityKw:totalWatts/1000};
+}
+export default function RoomCalculator({onUseSizing}:Props){
+ const [systemKind,setSystemKind]=useState<"Single-split"|"Multi-split">("Single-split");
+ const [rooms,setRooms]=useState<RoomInput[]>([newRoom("1")]);
+ const results=useMemo(()=>rooms.map(calculate),[rooms]);
+ const totalCapacity=results.reduce((sum,r)=>sum+(r?.capacityKw??0),0);
+ const update=(id:string,key:keyof RoomInput,value:string)=>setRooms(current=>current.map(r=>r.id===id?{...r,[key]:value}:r));
+ const addRoom=()=>setRooms(current=>[...current,newRoom(String(Math.max(0,...current.map(r=>Number(r.id)||0))+1))]);
+ const removeRoom=(id:string)=>setRooms(current=>current.length>1?current.filter(r=>r.id!==id):current);
+ const ready=results.length>0&&results.every((r):r is RoomSizingRecord=>r!==null)&&(systemKind==="Multi-split"||rooms.length===1);
+ return <section className="panel">
+  <div className="section-heading"><div><h2>Cooling capacity calculator</h2><p>Calculate each room separately before selecting equipment.</p></div><span>Preliminary estimate</span></div>
+  <div className="selector-tabs"><button className={systemKind==="Single-split"?"active":""} onClick={()=>{setSystemKind("Single-split");setRooms(current=>current.slice(0,1))}}>Single-split</button><button className={systemKind==="Multi-split"?"active":""} onClick={()=>setSystemKind("Multi-split")}>Multi-split</button></div>
+  <p className="note">{systemKind==="Single-split"?"Size the room served by one indoor unit.":"Add each room that will be served by the Multi-Split system. Each room keeps its own load and indoor-unit requirement."}</p>
+  {rooms.map((room,index)=>{const result=results[index];return <div className="panel room-sizing-card" key={room.id}>
+   <div className="section-heading"><div><h3>{systemKind==="Single-split"?"Room sizing":`Room ${index+1}`}</h3></div>{systemKind==="Multi-split"&&rooms.length>1&&<button onClick={()=>removeRoom(room.id)}>Remove room</button>}</div>
+   <div className="filters"><label>Room name<input value={room.name} onChange={e=>update(room.id,"name",e.target.value)}/></label><label>Length (m)<input type="number" min="0.1" step="0.1" value={room.length} onChange={e=>update(room.id,"length",e.target.value)}/></label><label>Width (m)<input type="number" min="0.1" step="0.1" value={room.width} onChange={e=>update(room.id,"width",e.target.value)}/></label><label>Height (m)<input type="number" min="0.1" step="0.1" value={room.height} onChange={e=>update(room.id,"height",e.target.value)}/></label></div>
+   <h3>Additional heat sources</h3><p className="note">Enter quantities for this room only.</p>
+   <div className="filters"><label>People (150 W each)<input type="number" min="0" step="1" value={room.people} onChange={e=>update(room.id,"people",e.target.value)}/></label><label>Printers (250 W each)<input type="number" min="0" step="1" value={room.printers} onChange={e=>update(room.id,"printers",e.target.value)}/></label><label>Computers (200 W each)<input type="number" min="0" step="1" value={room.computers} onChange={e=>update(room.id,"computers",e.target.value)}/></label><label>Coffee machines (500 W each)<input type="number" min="0" step="1" value={room.coffeeMachines} onChange={e=>update(room.id,"coffeeMachines",e.target.value)}/></label></div>
+   {result?<div className="calculator-result"><small>ROOM COOLING REQUIREMENT</small><h3>{result.capacityKw.toFixed(2)} kW</h3><p>{result.area.toFixed(1)} m² floor area · {result.volume.toFixed(1)} m³ room volume</p><div className="attribute"><span>Empty-room allowance</span><b>{Math.round(result.emptyWatts).toLocaleString("en-GB")} W</b></div><div className="attribute"><span>Additional heat sources</span><b>{Math.round(result.additionalWatts).toLocaleString("en-GB")} W</b></div><div className="attribute"><span>Total room load</span><b>{Math.round(result.totalWatts).toLocaleString("en-GB")} W</b></div></div>:<p className="warning">Enter valid positive room dimensions to calculate this room.</p>}
+  </div>})}
+  {systemKind==="Multi-split"&&<button onClick={addRoom}>+ Add another room</button>}
+  {systemKind==="Multi-split"&&ready&&<div className="calculator-result"><small>COMBINED ROOM LOAD — FOR CONTEXT ONLY</small><h3>{totalCapacity.toFixed(2)} kW</h3><p>{results.length} separately sized rooms. This total does not establish outdoor-unit compatibility.</p></div>}
+  <button disabled={!ready} onClick={()=>{if(ready)onUseSizing?.({systemKind,rooms:results as RoomSizingRecord[]})}}>Use room sizing in system selector →</button>
+  <p className="note">Method from the AC Quick Selector workbook: room volume × 40 W/m³, plus people 150 W, printer 250 W, computer 200 W and coffee machine 500 W per item. This is preliminary guidance; an on-site engineer must verify the required capacity.</p>
  </section>
 }
