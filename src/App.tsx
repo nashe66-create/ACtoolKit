@@ -59,23 +59,29 @@ export default function App(){
 function SystemSelectorPanel({db}:{db:any}){
  const [range,setRange]=useState("Sensira");
  const [capacity,setCapacity]=useState("");
- const [rows,setRows]=useState<any[]>([]);
+ const [allRows,setAllRows]=useState<any[]>([]);
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState("");
- async function load(nextRange:string,nextCapacity:string){
-  if(!db)return;
-  setBusy(true);setError("");
-  const {data,error}=await db.rpc("get_release1_single_split_options",{p_range:nextRange,p_capacity_kw:nextCapacity?Number(nextCapacity):null});
-  if(error){setRows([]);setError(error.message)}else setRows(data??[]);
-  setBusy(false);
- }
- useEffect(()=>{void load(range,capacity)},[range,capacity]);
- const capacities=Array.from(new Set(rows.map(x=>String(x.cooling_capacity_kw))));
+ useEffect(()=>{
+  let active=true;
+  async function load(){
+   if(!db){setError("Database connection is not configured.");return}
+   setBusy(true);setError("");setAllRows([]);setCapacity("");
+   const {data,error}=await db.rpc("get_release1_single_split_options",{p_range:range,p_capacity_kw:null});
+   if(!active)return;
+   if(error){setAllRows([]);setError(error.message)}else setAllRows(data??[]);
+   setBusy(false);
+  }
+  void load();
+  return ()=>{active=false};
+ },[db,range]);
+ const capacities=Array.from(new Set(allRows.map(x=>String(x.cooling_capacity_kw)))).sort((a,b)=>Number(a)-Number(b));
+ const rows=capacity?allRows.filter(x=>Number(x.cooling_capacity_kw)===Number(capacity)):allRows;
  return <section className="panel">
   <div className="section-heading"><div><h2>Single-split system selector</h2><p>Choose a manufacturer range and cooling capacity to retrieve the exact documented indoor and outdoor combination.</p></div><Status status="approved"/></div>
   <div className="filters">
-   <label>Product range<select value={range} onChange={e=>{setRange(e.target.value);setCapacity("")}}><option value="Sensira">Daikin Sensira</option><option value="Comfora">Daikin Comfora</option></select></label>
-   <label>Cooling capacity<select value={capacity} onChange={e=>setCapacity(e.target.value)}><option value="">All capacities</option>{capacities.map(v=><option key={v} value={v}>{Number(v).toFixed(1)} kW</option>)}</select></label>
+   <label>Product range<select value={range} onChange={e=>setRange(e.target.value)}><option value="Sensira">Daikin Sensira</option><option value="Comfora">Daikin Comfora</option></select></label>
+   <label>Cooling capacity<select value={capacity} onChange={e=>setCapacity(e.target.value)} disabled={busy||!!error||!capacities.length}><option value="">All capacities</option>{capacities.map(v=><option key={v} value={v}>{Number(v).toFixed(1)} kW</option>)}</select></label>
   </div>
   {busy?<p className="note">Checking manufacturer-approved combinations…</p>:error?<p className="warning">Selector could not retrieve results: {error}</p>:!rows.length?<p className="empty">No confirmed combination matches this selection.</p>:<div className="compat-list">{rows.map((r:any)=><article className="document-row" key={r.indoor_model_code+"-"+r.outdoor_model_code}><div><b>{r.range_name} · {Number(r.cooling_capacity_kw).toFixed(1)} kW</b><small>Indoor wall-mounted unit: {r.indoor_model_code}{r.indoor_selector_code?" · Selector code "+r.indoor_selector_code:""}</small><small>Outdoor unit: {r.outdoor_model_code}{r.outdoor_selector_code?" · Selector code "+r.outdoor_selector_code:""}</small><small>Heating {r.nominal_heating_capacity_kw??"—"} kW · EER {r.eer??"—"} · COP {r.cop??"—"}</small></div><Status status="approved"/></article>)}</div>}
   <p className="note">Results are returned from explicit, confirmed product relationships. Capacity matching alone is not used to create compatibility.</p>
