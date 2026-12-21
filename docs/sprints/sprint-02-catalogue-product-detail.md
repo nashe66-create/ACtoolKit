@@ -93,11 +93,20 @@ Make the product catalogue a reliable, system-type-led entry point into individu
 - Evidence workflow supports selecting a published product and attribute, linking an existing current document and/or source URL, recording evidence type, page/section reference and supporting excerpt, then submitting the record as `under_review`.
 - Reviewers can verify, reject or return evidence for further information with reviewer notes. Verification writes `verified_by` and `verified_at`, satisfying the database constraint. The product detail query already retrieves linked evidence and displays verified/public evidence according to RLS.
 - Added a checked-in idempotent migration at `supabase/migrations/20261221160000_product_attribute_evidence.sql` so the live evidence schema is represented in the repository. The live table already existed from the earlier direct SQL iteration; this migration has not been replayed against a fresh project in this session.
-- Fixed the catalogue's mixed classification levels. Top-level cards now group equipment by `product_type`: Indoor Units, Outdoor Units and System Pairings. The specific category (e.g. Wall Mount) remains visible on product records instead of being counted as a sibling to the broader Indoor Units group.
-- Live Supabase count confirms 27 published records: 13 indoor units, 13 outdoor units and 1 air-conditioning pairing. The 13 indoor units are categorised as Wall Mounted. This resolves the previous mixed-level cards showing Indoor Units, Outdoor Units and Wall Mount as if they were mutually exclusive equipment roles.
+- An initial catalogue grouping experiment used `product_type` as the top-level cards (Indoor Units, Outdoor Units and System Pairings). This was subsequently reviewed against the sales workflow and superseded; it is not the intended final catalogue hierarchy.
 - Added a direct route from the catalogue to Evidence management and styling for evidence submission/review.
 - CI run 50804019895 passed typecheck and production build for commit `37df7634a8f90b422ca2a83c25ce36c41840447f`.
 - Still outstanding: authenticated end-to-end evidence submission/review against a real product attribute, public RLS verification through the app, browser/mobile layout checks and deployment confirmation. No evidence rows have been populated yet.
+
+### Sales workflow and product detail redesign — 21 December 2026
+- Reconfirmed the catalogue's primary navigation must be system type first (e.g. Wall Mount, Cassette, Ducted, Floor & Ceiling, Multi-Split and Ventilation), not Indoor/Outdoor as peer top-level categories.
+- Updated the catalogue to use the system type as its top-level grouping. Equipment role is a secondary filter within the selected system type: Indoor units, Outdoor units and System pairings are shown only where relevant.
+- For published outdoor-unit records categorised as "Outdoor Units", system type is resolved from the linked, verified/approved `compatible_outdoor_unit` relationship to its indoor model. This avoids treating the generic Outdoor Units role as a system type and avoids guessing where no verified link exists.
+- The initial data relationship audit confirmed 13 verified indoor-to-outdoor compatibility links, with the indoor models classified as Wall Mounted. These links are used to associate the related outdoor models with Wall Mount in the catalogue; compatibility status remains visible and is not inferred from matching model codes.
+- Redesigned product detail hierarchy so the related indoor/outdoor model panel appears immediately below the product summary and before technical specification sections. It displays the linked model, equipment role, relationship type, compatibility status, conditions/notes where recorded, and a route to the related product record.
+- Added responsive styling for the secondary equipment-role filters and prominent related-equipment panel.
+- Automated typecheck/build and deployed status are pending for this increment. Browser/mobile and authenticated user-flow testing remain outstanding.
+- This design supersedes the earlier role-led catalogue experiment described above.
 
 ## Files changed
 - docs/sprints/sprint-02-catalogue-product-detail.md
