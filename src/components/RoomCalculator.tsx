@@ -20,12 +20,12 @@ export default function RoomCalculator({onUseSizing}:Props){
  const update=(id:string,key:keyof RoomInput,value:string)=>setRooms(current=>current.map(r=>r.id===id?{...r,[key]:value}:r));
  const addRoom=()=>setRooms(current=>[...current,newRoom(String(Math.max(0,...current.map(r=>Number(r.id)||0))+1))]);
  const removeRoom=(id:string)=>setRooms(current=>current.length>1?current.filter(r=>r.id!==id):current);
- const ready=results.length>0&&results.every((r):r is RoomSizingRecord=>r!==null)&&(systemKind==="Multi-split"||rooms.length===1);
+ const activeResults=systemKind==="Single-split"?results.slice(0,1):results;\n const ready=activeResults.length>0&&activeResults.every((r):r is RoomSizingRecord=>r!==null);
  return <section className="panel">
   <div className="section-heading"><div><h2>Cooling capacity calculator</h2><p>Calculate each room separately before selecting equipment.</p></div><span>Preliminary estimate</span></div>
-  <div className="selector-tabs"><button className={systemKind==="Single-split"?"active":""} onClick={()=>{setSystemKind("Single-split");setRooms(current=>current.slice(0,1))}}>Single-split</button><button className={systemKind==="Multi-split"?"active":""} onClick={()=>setSystemKind("Multi-split")}>Multi-split</button></div>
+  <div className="selector-tabs"><button className={systemKind==="Single-split"?"active":""} onClick={()=>setSystemKind("Single-split")}>Single-split</button><button className={systemKind==="Multi-split"?"active":""} onClick={()=>setSystemKind("Multi-split")}>Multi-split</button></div>
   <p className="note">{systemKind==="Single-split"?"Size the room served by one indoor unit.":"Add each room that will be served by the Multi-Split system. Each room keeps its own load and indoor-unit requirement."}</p>
-  {rooms.map((room,index)=>{const result=results[index];return <div className="panel room-sizing-card" key={room.id}>
+  {rooms.slice(0,systemKind==="Single-split"?1:undefined).map((room,index)=>{const result=results[index];return <div className="panel room-sizing-card" key={room.id}>
    <div className="section-heading"><div><h3>{systemKind==="Single-split"?"Room sizing":`Room ${index+1}`}</h3></div>{systemKind==="Multi-split"&&rooms.length>1&&<button onClick={()=>removeRoom(room.id)}>Remove room</button>}</div>
    <div className="filters"><label>Room name<input value={room.name} onChange={e=>update(room.id,"name",e.target.value)}/></label><label>Length (m)<input type="number" min="0.1" step="0.1" value={room.length} onChange={e=>update(room.id,"length",e.target.value)}/></label><label>Width (m)<input type="number" min="0.1" step="0.1" value={room.width} onChange={e=>update(room.id,"width",e.target.value)}/></label><label>Height (m)<input type="number" min="0.1" step="0.1" value={room.height} onChange={e=>update(room.id,"height",e.target.value)}/></label></div>
    <h3>Additional heat sources</h3><p className="note">Enter quantities for this room only.</p>
@@ -34,7 +34,7 @@ export default function RoomCalculator({onUseSizing}:Props){
   </div>})}
   {systemKind==="Multi-split"&&<button onClick={addRoom}>+ Add another room</button>}
   {systemKind==="Multi-split"&&ready&&<div className="calculator-result"><small>COMBINED ROOM LOAD — FOR CONTEXT ONLY</small><h3>{totalCapacity.toFixed(2)} kW</h3><p>{results.length} separately sized rooms. This total does not establish outdoor-unit compatibility.</p></div>}
-  <button disabled={!ready} onClick={()=>{if(ready)onUseSizing?.({systemKind,rooms:results as RoomSizingRecord[]})}}>Use room sizing in system selector →</button>
+  <button disabled={!ready} onClick={()=>{if(ready)onUseSizing?.({systemKind,rooms:activeResults as RoomSizingRecord[]})}}>Use room sizing in system selector →</button>
   <p className="note">Method from the AC Quick Selector workbook: room volume × 40 W/m³, plus people 150 W, printer 250 W, computer 200 W and coffee machine 500 W per item. This is preliminary guidance; an on-site engineer must verify the required capacity.</p>
  </section>
 }
