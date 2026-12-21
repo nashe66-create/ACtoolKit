@@ -78,6 +78,16 @@ Make the product catalogue a reliable, system-type-led entry point into individu
 - CI run 50802697818 passed dependency installation, typecheck and production build for commit `1e5da7b8d75faa685fb9525d96e7b65c95cc9b7c`.
 - These changes have not been signed off through browser testing. Product-level source citations and richer related indoor/outdoor grouping still depend on data-model completeness and verified relationships.
 
+### Attribute evidence foundation — implementation update
+- Added `public.product_attribute_evidence` in the live Supabase project. Each evidence row links to a product attribute value and can reference a document and/or source URL, page reference, excerpt, evidence type, verification status, reviewer and timestamps.
+- Evidence status is constrained to unverified, under review, verified, approved or rejected. Verified/approved rows require a verifier and verification timestamp. Every row requires a document or non-empty source URL.
+- Enabled RLS. Anonymous reads are limited to verified/approved evidence attached to published product attributes and published products. Authenticated reads and writes are restricted to active product_admin/system_admin profiles.
+- Verified the live table exists, RLS is enabled, and it currently contains zero evidence rows. No existing product attribute values were automatically assigned evidence.
+- Updated product detail queries and specification rows to retrieve and display linked evidence, including evidence status, type, page reference and source link when supplied.
+- CI run 50803439608 passed typecheck and production build for commit `c42a17932ae5adf0802c8ee07c250a59c581cb5d`. The preceding commit failed typecheck due to an escaped newline in the TypeScript declaration; this was corrected in the next commit and the latest run passed.
+- Important release-management gap: the live schema change was applied directly through the connected Supabase SQL execution tool. A checked-in Supabase migration file has not yet been generated because the repository does not currently expose a Supabase CLI migration workflow. Do not treat the schema as reproducible from Git until that migration is added.
+- No admin evidence-entry/review interface has been built yet. Evidence is currently a data foundation and read-only display; the table has no records yet.
+
 ## Files changed
 - docs/sprints/sprint-02-catalogue-product-detail.md
 - docs/sprints/README.md
