@@ -68,6 +68,16 @@ Make the product catalogue a reliable, system-type-led entry point into individu
 - CI run 50802224323 passed dependency installation, `npm run typecheck` and `npm run build` for commit `a817c38f861e83a96267bc784be37b5b67c53183`.
 - Cloudflare deployment list shows a new 100% traffic deployment at 2026-12-21T12:37:44Z, after the latest code commit and CI run. Deployment is recorded separately from functional browser testing.
 
+### Product detail experience — implementation update
+- Reorganised attributes into Performance, Electrical, Dimensions, Installation and Other groups using attribute keys and display names. Unclassified attributes remain visible under Other rather than being discarded.
+- Each specification continues to display its `source_status`. Where a raw source value differs from the formatted value, the UI indicates that raw source value is available.
+- Confirmed the live `product_attribute_values` schema does not currently store an individual source URL, source document ID or source page reference. The UI now states this limitation rather than implying that per-attribute provenance is complete. Adding structured evidence references remains a data-model task.
+- Improved manufacturer document rows to show document type, revision, language and document status, with a direct source-document link when available.
+- Related equipment rows now include the related model's product type, relationship type, compatibility status and whether conditions are recorded. Navigation to a related published product is retained.
+- Removed the duplicate product verification badge from the product summary.
+- CI run 50802697818 passed dependency installation, typecheck and production build for commit `1e5da7b8d75faa685fb9525d96e7b65c95cc9b7c`.
+- These changes have not been signed off through browser testing. Product-level source citations and richer related indoor/outdoor grouping still depend on data-model completeness and verified relationships.
+
 ## Files changed
 - docs/sprints/sprint-02-catalogue-product-detail.md
 - docs/sprints/README.md
