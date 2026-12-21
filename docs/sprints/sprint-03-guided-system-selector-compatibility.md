@@ -109,3 +109,23 @@ These are database facts, not evidence of a complete working selector.
 ## Release boundary
 
 Do not mark Sprint 3 complete or expose unreviewed compatibility data as production recommendations until source reconciliation, route separation, automated tests and browser-based journeys have passed.
+
+## Reconciliation audit update — 21 December 2026
+
+A count-level comparison has now been run between the April 2026 workbook matrix and the live MXM compatibility table. The workbook contains 343 connectable cells, but equal totals concealed differences in the per-outdoor counts. The workbook counts versus live database counts are:
+
+| Outdoor model | April 2026 workbook | Live database |
+|---|---:|---:|
+| 2MXM40A9 | 19 | 19 |
+| 2MXM50A8 | 30 | 29 |
+| 2MXM68A8 | 42 | 41 |
+| 3MXM40A8 | 26 | 25 |
+| 3MXM52A8 | 40 | 39 |
+| 3MXM68A8 | 46 | 45 |
+| 4MXM68A8 | 46 | 45 |
+| 4MXM80A8 | 47 | 46 |
+| 5MXM90A8 | 47 | 46 |
+
+The totals are both 343, but eight outdoor models each have one fewer live entry than the source workbook. This proves the live matrix is not an exact cell-for-cell reconciliation. It remains under_review. The SKU-level CVXM20B restriction is also not represented by the family/size matrix alone and must be enforced separately in the exact-SKU layer.
+
+The 69-SKU workbook catalogue and April 2026 source mapping are available, but the live product model table has not yet been reconciled to all 69 exact indoor SKUs. Do not describe the MXM data load as complete.
