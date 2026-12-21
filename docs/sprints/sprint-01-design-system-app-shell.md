@@ -33,9 +33,17 @@ Establish a consistent, maintainable application shell and shared design foundat
 - Created Sprint 1 record.
 - Extracted the navigation section type and icon metadata into `src/app/navigation.ts`.
 - Updated `src/App.tsx` to consume the extracted navigation metadata and added `aria-current` to the active navigation item.
-- Added the first shared CSS custom properties to `src/styles.css` for brand colours, surfaces, borders, radii, spacing, typography and focus treatment; the page background and sidebar now consume tokens.
-- No business logic or database behaviour intentionally changed.
-- Next: extract the persistent shell into a reusable layout component, then run typecheck/build and inspect responsive behaviour.
+- Added shared CSS custom properties in `src/styles.css` for brand colours, surfaces, borders, radii, spacing, typography and focus treatment.
+- Extracted the persistent sidebar, navigation, page header and content frame into `src/components/layout/AppLayout.tsx`. `App.tsx` now supplies page state, title/eyebrow and navigation callbacks while existing page branches remain inside the shared layout.
+- Improved narrow-screen navigation: it becomes a horizontally scrollable navigation strip rather than hiding all inactive page labels. Added visible keyboard focus treatment.
+- No database schema, query, calculator formula or import workflow was intentionally changed.
+- Cloudflare reports Worker version 64 deployed at 100% traffic, created 21 December 2026 at 12:21:30 UTC. The preceding deployment history shows the commits being deployed. This confirms a deployment occurred; it does not substitute for browser-level acceptance testing.
+
+### Verification still required
+- No local `npm run typecheck` or `npm run build` command was executed in this session.
+- The deployed Worker URL could not be inspected with the available browser retrieval tool, so page-by-page browser behaviour and mobile rendering remain unverified.
+- Keyboard navigation and screen-reader behaviour have not been manually exercised.
+- No regression test suite or end-to-end tests were run.
 
 ## Acceptance criteria
 - Navigation section type and metadata are defined outside `App.tsx`.
@@ -46,8 +54,11 @@ Establish a consistent, maintainable application shell and shared design foundat
 - Typecheck and production build pass, or exact blockers are documented.
 - Changes are committed and deployment status is recorded separately from test status.
 
+## Current assessment
+The main Sprint 1 shell implementation is now in place and deployed. Sprint 1 remains **in progress** until the outstanding build/typecheck and browser/accessibility checks can be completed and any resulting defects addressed.
+
 ## Test and release record
-Pending. Do not mark tests or deployment complete until verified.
+Deployment: Cloudflare Worker version 64 is serving 100% traffic. Typecheck, production build output, browser smoke tests, responsive visual inspection and keyboard/screen-reader checks remain pending; deployment status must not be confused with test status.
 
 ## Decisions / constraints
 - Refactor in small commits; preserve existing behaviour.
