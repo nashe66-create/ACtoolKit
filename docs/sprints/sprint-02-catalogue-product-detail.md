@@ -44,6 +44,28 @@ Make the product catalogue a reliable, system-type-led entry point into individu
 - Preserve media source, usage-rights and verification checks.
 - No database schema change unless a genuine data-model gap is demonstrated and the migration can be tested safely.
 
+## Selector journey extension — agreed 21 December 2026
+
+Although the full selector and compatibility redesign remains Sprint 3, Sprint 2 includes the minimum selector journey and data-flow changes needed to preserve room-sizing context and support multi-room Multi-Split sizing.
+
+### Agreed behaviour
+- Keep the two entry routes: **Size a room** and **Select equipment**. Users who already know the required capacity, model or manufacturer must still be able to enter the selector directly.
+- For now, expose only **Single-Split** and **Multi-Split** as selectable system configurations. Twin/Triple/Quad and VRV/VRF remain unavailable until their product data and rules are implemented.
+- A Single-Split sizing journey carries one complete room-sizing result into the selector.
+- A Multi-Split sizing journey supports multiple separately named rooms. Each room has its own dimensions, heat-source quantities, calculated cooling requirement and selected indoor unit. Users can add, edit and remove rooms.
+- The selector must retain the full room-sizing record while the user changes system configuration, manufacturer/range, indoor model or outdoor model. Changing a product choice must not clear or overwrite room dimensions, heat sources or calculated loads.
+- Show each room's calculated requirement alongside its selected indoor unit's recorded capacity. Keep the room design load distinct from the equipment nominal capacity.
+- For Multi-Split, show the individual room loads and a portfolio total for context, but do not use the total alone to declare an outdoor unit suitable.
+- An outdoor-unit recommendation is only valid where an exact manufacturer-supported combination is recorded and the relevant combination constraints are represented. Where evidence or rules are missing, say that the platform cannot confirm the combination; do not infer incompatibility or compatibility.
+- Deliberately editing a room's dimensions or heat sources recalculates that room's requirement and refreshes the selection assessment. It must not silently reset other rooms.
+- If users enter the selector without room sizing, they can still select equipment using known capacity/model information.
+
+### Multi-room sizing data contract
+Each room should be represented as an independent record containing a stable room ID, room name, dimensions, floor area, volume, heat-source quantities, empty-room allowance, additional heat-source allowance, total watts and calculated capacity in kW. The selector receives the collection of room records, not just a summed kW value. A single-room journey is the same structure containing one room.
+
+### Sprint boundary
+Sprint 2 implements the preserved sizing context, multiple-room capture and clear selector presentation. Sprint 3 remains responsible for the deeper manufacturer compatibility engine, including indoor/outdoor combination rules, connection limits, capacity-ratio constraints and other manufacturer-specific restrictions. Until those rules and evidence are loaded and validated, the selector must not claim that a Multi-Split outdoor unit is suitable merely because the aggregate room load appears to fit.
+
 ## Implementation log
 ### 21 December 2026
 - Created Sprint 2 record after Sprint 1's automated typecheck and production build passed.
