@@ -2,7 +2,7 @@ import {useMemo,useState} from "react";
 export type RoomSizingRecord={id:string;name:string;length:number;width:number;height:number;people:number;printers:number;computers:number;coffeeMachines:number;area:number;volume:number;emptyWatts:number;additionalWatts:number;totalWatts:number;capacityKw:number};
 export type RoomSizingContext={systemKind:"Single-split"|"Multi-split";rooms:RoomSizingRecord[]};
 type RoomInput={id:string;name:string;length:string;width:string;height:string;people:string;printers:string;computers:string;coffeeMachines:string};
-type Props={onUseSizing?:(sizing:RoomSizingContext)=>void};
+type Props={onUseSizing?:(sizing:RoomSizingContext)=>void;initialSizing?:RoomSizingContext|null};
 const newRoom=(id:string):RoomInput=>({id,name:`Room ${id}`,length:"5",width:"5",height:"2.4",people:"0",printers:"0",computers:"0",coffeeMachines:"0"});
 function calculate(room:RoomInput):RoomSizingRecord|null{
  const length=Number(room.length),width=Number(room.width),height=Number(room.height);
@@ -12,15 +12,16 @@ function calculate(room:RoomInput):RoomSizingRecord|null{
  const additionalWatts=people*150+printers*250+computers*200+coffeeMachines*500,totalWatts=emptyWatts+additionalWatts;
  return {id:room.id,name:room.name.trim()||"Unnamed room",length,width,height,people,printers,computers,coffeeMachines,area,volume,emptyWatts,additionalWatts,totalWatts,capacityKw:totalWatts/1000};
 }
-export default function RoomCalculator({onUseSizing}:Props){
- const [systemKind,setSystemKind]=useState<"Single-split"|"Multi-split">("Single-split");
- const [rooms,setRooms]=useState<RoomInput[]>([newRoom("1")]);
+export default function RoomCalculator({onUseSizing,initialSizing}:Props){
+ const [systemKind,setSystemKind]=useState<"Single-split"|"Multi-split">(initialSizing?.systemKind??"Single-split");
+ const [rooms,setRooms]=useState<RoomInput[]>(()=>initialSizing?.rooms.map(r=>({id:r.id,name:r.name,length:String(r.length),width:String(r.width),height:String(r.height),people:String(r.people),printers:String(r.printers),computers:String(r.computers),coffeeMachines:String(r.coffeeMachines)}))??[newRoom("1")]);
  const results=useMemo(()=>rooms.map(calculate),[rooms]);
  const totalCapacity=results.reduce((sum,r)=>sum+(r?.capacityKw??0),0);
  const update=(id:string,key:keyof RoomInput,value:string)=>setRooms(current=>current.map(r=>r.id===id?{...r,[key]:value}:r));
  const addRoom=()=>setRooms(current=>[...current,newRoom(String(Math.max(0,...current.map(r=>Number(r.id)||0))+1))]);
  const removeRoom=(id:string)=>setRooms(current=>current.length>1?current.filter(r=>r.id!==id):current);
- const activeResults=systemKind==="Single-split"?results.slice(0,1):results;\n const ready=activeResults.length>0&&activeResults.every((r):r is RoomSizingRecord=>r!==null);
+ const activeResults=systemKind==="Single-split"?results.slice(0,1):results;
+ const ready=activeResults.length>0&&activeResults.every((r):r is RoomSizingRecord=>r!==null);
  return <section className="panel">
   <div className="section-heading"><div><h2>Cooling capacity calculator</h2><p>Calculate each room separately before selecting equipment.</p></div><span>Preliminary estimate</span></div>
   <div className="selector-tabs"><button className={systemKind==="Single-split"?"active":""} onClick={()=>setSystemKind("Single-split")}>Single-split</button><button className={systemKind==="Multi-split"?"active":""} onClick={()=>setSystemKind("Multi-split")}>Multi-split</button></div>
