@@ -39,6 +39,10 @@ Establish a consistent, maintainable application shell and shared design foundat
 - No database schema, query, calculator formula or import workflow was intentionally changed.
 - Cloudflare reports Worker version 64 deployed at 100% traffic, created 21 December 2026 at 12:21:30 UTC. The preceding deployment history shows the commits being deployed. This confirms a deployment occurred; it does not substitute for browser-level acceptance testing.
 
+### User smoke test — 21 December 2026
+- User reports that they have tested the deployed application and it seems to be working as expected.
+- This is recorded as a positive manual smoke-test result. The specific pages, viewport sizes and test scenarios were not itemised, so it does not yet evidence every acceptance criterion or replace automated typecheck/build and accessibility checks.
+
 ### Verification still required
 - No local `npm run typecheck` or `npm run build` command was executed in this session.
 - The deployed Worker URL could not be inspected with the available browser retrieval tool, so page-by-page browser behaviour and mobile rendering remain unverified.
@@ -58,7 +62,7 @@ Establish a consistent, maintainable application shell and shared design foundat
 The main Sprint 1 shell implementation is now in place and deployed. Sprint 1 remains **in progress** until the outstanding build/typecheck and browser/accessibility checks can be completed and any resulting defects addressed.
 
 ## Test and release record
-Deployment: Cloudflare Worker version 64 is serving 100% traffic. Typecheck, production build output, browser smoke tests, responsive visual inspection and keyboard/screen-reader checks remain pending; deployment status must not be confused with test status.
+Deployment: Cloudflare Worker version 64 is serving 100% traffic. Typecheck, production build output, automated typecheck/build output, detailed browser regression coverage, responsive visual inspection and keyboard/screen-reader checks remain pending; deployment status must not be confused with test status.
 
 ## Decisions / constraints
 - Refactor in small commits; preserve existing behaviour.
