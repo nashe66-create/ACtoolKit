@@ -6,7 +6,8 @@ export type Section =
   | "Compare models"
   | "Compatibility"
   | "Data review"
-  | "Workbook import";
+  | "Workbook import"
+  | "Evidence management";
 
 export const navigation: readonly { section: Section; icon: string }[] = [
   { section: "Overview", icon: "⌂" },
@@ -17,4 +18,5 @@ export const navigation: readonly { section: Section; icon: string }[] = [
   { section: "Compatibility", icon: "⌁" },
   { section: "Data review", icon: "◉" },
   { section: "Workbook import", icon: "⇧" },
+  { section: "Evidence management", icon: "⌕" },
 ];
