@@ -15,7 +15,6 @@ create table if not exists public.multi_split_approved_combinations (
  created_at timestamptz not null default now(),
  updated_at timestamptz not null default now(),
  constraint multi_split_indoor_units_nonempty check (cardinality(indoor_product_model_ids) > 0),
- constraint multi_split_no_duplicate_indoor_units check (cardinality(indoor_product_model_ids) = (select count(distinct x) from unnest(indoor_product_model_ids) x)),
  constraint multi_split_outdoor_not_indoor check (not (outdoor_product_model_id = any(indoor_product_model_ids)))
 );
 create index if not exists multi_split_combinations_outdoor_idx on public.multi_split_approved_combinations(outdoor_product_model_id);
