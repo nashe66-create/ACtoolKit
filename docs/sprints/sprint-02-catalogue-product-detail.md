@@ -88,6 +88,17 @@ Make the product catalogue a reliable, system-type-led entry point into individu
 - Important release-management gap: the live schema change was applied directly through the connected Supabase SQL execution tool. A checked-in Supabase migration file has not yet been generated because the repository does not currently expose a Supabase CLI migration workflow. Do not treat the schema as reproducible from Git until that migration is added.
 - No admin evidence-entry/review interface has been built yet. Evidence is currently a data foundation and read-only display; the table has no records yet.
 
+### Evidence workflow and catalogue grouping — 21 December 2026
+- Added `EvidenceManagementPanel` and an Evidence management navigation entry. The panel checks the signed-in user's active `user_profiles` role before showing administrator controls.
+- Evidence workflow supports selecting a published product and attribute, linking an existing current document and/or source URL, recording evidence type, page/section reference and supporting excerpt, then submitting the record as `under_review`.
+- Reviewers can verify, reject or return evidence for further information with reviewer notes. Verification writes `verified_by` and `verified_at`, satisfying the database constraint. The product detail query already retrieves linked evidence and displays verified/public evidence according to RLS.
+- Added a checked-in idempotent migration at `supabase/migrations/20261221160000_product_attribute_evidence.sql` so the live evidence schema is represented in the repository. The live table already existed from the earlier direct SQL iteration; this migration has not been replayed against a fresh project in this session.
+- Fixed the catalogue's mixed classification levels. Top-level cards now group equipment by `product_type`: Indoor Units, Outdoor Units and System Pairings. The specific category (e.g. Wall Mount) remains visible on product records instead of being counted as a sibling to the broader Indoor Units group.
+- Live Supabase count confirms 27 published records: 13 indoor units, 13 outdoor units and 1 air-conditioning pairing. The 13 indoor units are categorised as Wall Mounted. This resolves the previous mixed-level cards showing Indoor Units, Outdoor Units and Wall Mount as if they were mutually exclusive equipment roles.
+- Added a direct route from the catalogue to Evidence management and styling for evidence submission/review.
+- CI run 50804019895 passed typecheck and production build for commit `37df7634a8f90b422ca2a83c25ce36c41840447f`.
+- Still outstanding: authenticated end-to-end evidence submission/review against a real product attribute, public RLS verification through the app, browser/mobile layout checks and deployment confirmation. No evidence rows have been populated yet.
+
 ## Files changed
 - docs/sprints/sprint-02-catalogue-product-detail.md
 - docs/sprints/README.md
