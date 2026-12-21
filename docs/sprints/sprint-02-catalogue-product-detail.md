@@ -1,0 +1,84 @@
+# Sprint 2 — Catalogue and product detail
+
+Status: In progress  
+Started: 21 December 2026  
+Depends on: Sprint 0 audit and Sprint 1 shared shell
+
+## Objective
+Make the product catalogue a reliable, system-type-led entry point into individual product records. Product detail must present only recorded, evidence-backed specifications, media, documents and related equipment, with clear provenance and honest empty/error states.
+
+## Scope
+1. Review the current catalogue and product detail flows against the product-intelligence schema and live data.
+2. Improve catalogue system-type selection, counts, search, manufacturer filters and product cards.
+3. Replace model-code-only system-type classification with canonical product data where a trustworthy field exists; otherwise document and contain the classification limitation rather than inventing categories.
+4. Improve product detail structure and technical specification presentation, including units, missing values and source status.
+5. Verify accepted media and usage-rights handling; retain illustrative fallback labelling.
+6. Verify linked technical documents and product relationships, including RLS behaviour and source/approval status.
+7. Make loading, empty and query-error states clear and avoid presenting incomplete records as complete.
+8. Keep catalogue and detail data access aligned with Supabase as the source of truth.
+
+## Out of scope
+- Complete system selection and compatibility redesign (Sprint 3).
+- Side-by-side model comparison redesign (Sprint 4).
+- New workbook import or broad administration workflows (Sprint 8).
+- Inventing technical specifications, system classifications, compatibility or approval status where source evidence is absent.
+
+## Baseline
+- The App entry point currently owns catalogue state, data queries, filters, product-detail queries and most catalogue/detail markup.
+- Catalogue initially fetches up to 500 verified/approved product models and manufacturer names.
+- System types are inferred primarily from model-code prefixes, with product_type fallback. This is not yet a canonical classification.
+- Catalogue asks the user to select a system type before showing product cards; then offers model/manufacturer/status search filters.
+- Product detail currently queries product_attribute_values, accepted product_media, product_model_documents and verified/approved product_relationships.
+- Product detail shows illustrative equipment artwork when no accepted media exists and labels it as illustrative.
+- Technical document links are shown when a source URL exists; document query errors and loading states are not surfaced to the user.
+- Product relationships are rendered from either direction using the selected product ID.
+- Sprint 0 recorded 259 product models, 13 product relationships, 7 product-model document links and 5 document records. Recheck live counts during this sprint before using them as current figures.
+- Prior audit flagged document RLS recursion as a risk. Do not weaken access policies to make the UI appear functional.
+
+## Decisions / constraints
+- Supabase remains the source of truth.
+- Only verified/approved product models are currently fetched for the public catalogue.
+- Do not expose unverified candidate records in the sales catalogue.
+- Keep the difference between an equipment relationship and a validated complete system clear.
+- Do not claim a specification is manufacturer-approved unless its provenance/status supports that claim.
+- Preserve media source, usage-rights and verification checks.
+- No database schema change unless a genuine data-model gap is demonstrated and the migration can be tested safely.
+
+## Implementation log
+### 21 December 2026
+- Created Sprint 2 record after Sprint 1's automated typecheck and production build passed.
+- Initial code review confirms the catalogue and product detail flows exist in the App entry point, but remain tightly coupled to it.
+- Identified first investigation targets: canonical system-type source, 500-row catalogue cap, query/loading/error handling, document RLS and status/provenance display.
+
+## Files changed
+- docs/sprints/sprint-02-catalogue-product-detail.md
+- docs/sprints/README.md
+
+## Database changes
+- None at sprint start.
+
+## Tests and results
+- Sprint 1 CI run 50801540775 passed dependency installation, npm run typecheck and npm run build.
+- Sprint 2 targeted catalogue/detail tests: not yet run.
+- Live data/RLS checks: pending.
+
+## Deployment
+- No Sprint 2 code deployed at sprint start.
+
+## Acceptance criteria
+- Catalogue system-type options are grounded in canonical product data or explicitly labelled as provisional when classification is inferred.
+- Product catalogue results and counts are not silently truncated; pagination or a documented safe limit is provided.
+- Search and filters work together predictably and do not show unsupported source statuses.
+- Product detail clearly distinguishes recorded specifications, missing data, provenance/status and illustrative media.
+- Documents and relationships load with clear empty and error states; no RLS policy is weakened as a UI workaround.
+- Related equipment links open the correct product record.
+- Typecheck and production build pass.
+- Targeted data, access and browser checks are recorded.
+- Changes are committed and deployment status is recorded separately from test status.
+
+## Open issues / next steps
+1. Inspect product schema and live values for a canonical system-type/category field.
+2. Check the product model query against the live count and decide on pagination.
+3. Reproduce product document query behaviour and review RLS safely.
+4. Review attribute provenance and document/media status fields before refining the detail UI.
+5. Implement the smallest catalogue/detail improvements and test them before wider refactoring.
