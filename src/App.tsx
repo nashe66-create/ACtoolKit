@@ -4,7 +4,8 @@ import * as XLSX from "xlsx";
 import DataReviewPanel from "./components/DataReviewPanel";
 import EvidenceManagementPanel from "./components/EvidenceManagementPanel";
 import RoomCalculator from "./components/RoomCalculator";
-import SystemSelectorPanel from "./components/SystemSelectorPanel";\nimport type {RoomSizingContext} from "./components/RoomCalculator";
+import SystemSelectorPanel from "./components/SystemSelectorPanel";
+import type {RoomSizingContext} from "./components/RoomCalculator";
 import { type Section } from "./app/navigation";
 import AppLayout from "./components/layout/AppLayout";
 type Product={id:string;model_code:string;model_name:string|null;product_type:string|null;source_status:string;lifecycle_status:string;manufacturers?:{name:string}|{name:string}[]|null;category?:{name:string}|{name:string}[]|null};
@@ -53,8 +54,8 @@ export default function App(){
  const compareProducts=products.filter(p=>compareIds.includes(p.id));
  return <AppLayout page={page} title={selected?selected.model_code:page} eyebrow={selected?systemType(selected).toUpperCase()+" / PRODUCT RECORD":"AIR CONDITIONING / PRODUCT DATA"} onHome={()=>{setPage("Overview");setSelected(null)}} onNavigate={(next)=>{setPage(next);setSelected(null)}}><>
  {!db&&<section className="panel warning">Database configuration required.</section>}
- {!selected&&page==="System selector"&&<SystemSelectorPanel db={db} products={products} onOpenProduct={(p)=>void openProduct(p)} initialSizing={roomSizing}/>}
- {!selected&&page==="Room calculator"&&<RoomCalculator onUseSizing={(sizing)=>{setRoomSizing(sizing);setPage("System selector")}}/>}
+ {!selected&&page==="System selector"&&<SystemSelectorPanel db={db} products={products} onOpenProduct={(p)=>void openProduct(p)} initialSizing={roomSizing} onEditSizing={()=>setPage("Room calculator")}/>}
+ {!selected&&page==="Room calculator"&&<RoomCalculator initialSizing={roomSizing} onUseSizing={(sizing)=>{setRoomSizing(sizing);setPage("System selector")}}/>}
  {!selected&&page==="Workbook import"&&<WorkbookImportPanel db={db}/>}
  {!selected&&page==="Overview"&&<section className="kiosk-home">
  <div className="kiosk-welcome"><div><small>ACtoolKIT / AIR CONDITIONING WORKSPACE</small><h2>What would you like to do?</h2><p>Choose a tool to calculate, select or research air conditioning equipment.</p></div><div className="kiosk-live"><i/> Catalogue connected <b>{products.length.toLocaleString("en-GB")} products</b></div></div>
