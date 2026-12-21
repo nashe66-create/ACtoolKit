@@ -129,3 +129,41 @@ A count-level comparison has now been run between the April 2026 workbook matrix
 The totals are both 343, but eight outdoor models each have one fewer live entry than the source workbook. This proves the live matrix is not an exact cell-for-cell reconciliation. It remains under_review. The SKU-level CVXM20B restriction is also not represented by the family/size matrix alone and must be enforced separately in the exact-SKU layer.
 
 The 69-SKU workbook catalogue and April 2026 source mapping are available, but the live product model table has not yet been reconciled to all 69 exact indoor SKUs. Do not describe the MXM data load as complete.
+
+
+## Implementation log — 21 December 2026
+
+### Delivered in this implementation pass
+
+- Replaced the filter-first selector panel with a five-step guided selection shell: system type, manufacturer/platform, indoor units, outdoor candidates and system review.
+- Added a route-specific indoor SKU table, `multi_split_indoor_sku_routes`, preserving exact model code, manufacturer matrix family, capacity class, nominal capacity, source reference, status and SKU-level conditions.
+- Loaded the 69 exact MXM indoor SKUs from the April 2026 workbook, including the CVXM20B MXM-A9-only restriction.
+- Added seven FTXF Sensira candidate SKUs to the MXF route and four FBA single-indoor exceptions to the MWXM route, both deliberately held under_review pending current exact matrix reconciliation.
+- Added the SQL migration to the repository for reproducibility.
+- The selector now reads route-specific SKU records and only presents verified/approved SKU routes as selectable. It does not offer the held MXF/MWXM rows as verified equipment.
+- The selector preserves duplicate indoor selections, intersects individual connectability for MXM, applies indoor-count limits, and does not claim complete-system approval from individual connectability.
+- Multi+ tank and pipework constraints are surfaced in the route step; complete Multi+ indoor/outdoor selection remains blocked pending exact blue-dot transcription.
+
+### Database safety correction
+
+The existing 335 MXM compatibility rows were moved from verified to under_review because the April 2026 source comparison found that the live matrix is not cell-for-cell identical. No missing cells have been guessed or filled. The selector deliberately withholds MXM outdoor candidates until the 343 source intersections are reconciled and the SKU-specific CVXM20B restriction is represented.
+
+The route SKU table currently contains 80 rows: 69 MXM verified, seven MXF under_review and four MWXM under_review. One MWXM FBA SKU overlaps an existing product model. The MXF and MWXM route lists are staging data only, not approved recommendations.
+
+### CI and release status
+
+- Guided selector shell commit: `cfac6f3`.
+- Route-specific SKU selector wiring commit: `1d80f23`.
+- Reproducible SQL migration commit: `eded8f9`.
+- CI run 49 for the selector wiring commit passed TypeScript typecheck and production build.
+- The SQL migration was applied to the production Supabase project and route data was queried after application.
+- No Cloudflare deployment or authenticated browser journey test has been performed for this implementation pass.
+
+### Remaining work
+
+1. Reconcile all 343 MXM intersections cell by cell and map all 69 exact SKUs to existing product models without creating duplicate product records.
+2. Reconcile MXF against current UK manufacturer evidence and load its exact indoor/outdoor matrix and complete combination rules.
+3. Transcribe all MWXM blue-dot intersections, exact FBA exceptions, tank models and model-specific pipework/level limits.
+4. Improve the guided selector with verified indoor style filters, capacity context, route-specific outdoor candidate explanations and evidence links.
+5. Add automated tests for mixed indoor types, duplicate SKUs, port limits, CVXM20B restrictions, mixed routes and unsupported selections.
+6. Run authenticated browser tests, then deploy only after the data and UI acceptance checks pass.
