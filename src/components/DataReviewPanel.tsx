@@ -5,6 +5,8 @@ const fingerprint = "b037253d0afcc185a79b13217f98a3c607cb2e0ec46bf0909f1251aba40
 const decisionLabels: Record<string,string> = { unreviewed:"Unreviewed", conflict:"Conflict", needs_mapping:"Needs mapping", verified:"Verified", rejected:"Rejected", duplicate:"Duplicate" };
 
 export default function DataReviewPanel({ db }: Props) {
+  const [accessChecked,setAccessChecked] = useState(false);
+  const [isAdmin,setIsAdmin] = useState(false);
   const [rows,setRows] = useState<any[]>([]);
   const [selected,setSelected] = useState<any|null>(null);
   const [evidence,setEvidence] = useState<any[]>([]);
@@ -38,7 +40,7 @@ export default function DataReviewPanel({ db }: Props) {
     setEvidence(e.data??[]); setEvents(a.data??[]);
     if(e.error||a.error) setMessage(e.error?.message??a.error?.message??"Could not load review history.");
   }
-  useEffect(()=>{void load()},[]);
+  useEffect(()=>{let live=true;(async()=>{const {data:{user}}=await db.auth.getUser();if(!user){if(live)setAccessChecked(true);return;}const {data}=await db.from("user_profiles").select("role,active").eq("user_id",user.id).maybeSingle();if(live){const ok=!!data?.active&&["product_admin","system_admin"].includes(data.role);setIsAdmin(ok);setAccessChecked(true);if(!ok)setMessage("Active product administrator permissions are required.");else await load();}})();return()=>{live=false}},[db]);
   const filtered = useMemo(()=>rows.filter(r=>(status==="all"||r.candidate_status===status)&&[r.manufacturer_name,r.model_code,r.indoor_model,r.outdoor_model,r.system_type,r.source?.source_sheet].join(" ").toLowerCase().includes(search.toLowerCase())),[rows,status,search]);
   const siblings = selected ? rows.filter(r=>r.model_code===selected.model_code&&r.id!==selected.id) : [];
   async function submit(action:string,body:any) {
@@ -50,6 +52,8 @@ export default function DataReviewPanel({ db }: Props) {
     setMessage("Review record saved."); return true;
   }
   const counts = rows.reduce((a:any,r:any)=>(a[r.candidate_status]=(a[r.candidate_status]??0)+1,a),{});
+  if(!accessChecked)return <section className="panel"><h2>Product data review</h2><p>Checking administrator access…</p></section>;
+  if(!isAdmin)return <section className="panel"><h2>Product data review</h2><p className="warning">{message||"Active product administrator permissions are required."}</p></section>;
   return <section className="panel">
     <div className="section-heading"><div><h2>Product data review</h2><p>Compare extracted candidates, attach source evidence and record a traceable reviewer decision. Approval here does not automatically publish a product or compatibility rule.</p></div><button className="secondary" onClick={()=>void load()}>Refresh</button></div>
     <div className="stats"><div className="stat"><small>Candidates</small><b>{rows.length}</b></div><div className="stat"><small>Unreviewed</small><b>{counts.unreviewed??0}</b></div><div className="stat"><small>Conflicts</small><b>{counts.conflict??0}</b></div><div className="stat"><small>Verified</small><b>{counts.verified??0}</b></div></div>
