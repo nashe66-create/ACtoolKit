@@ -3,7 +3,7 @@
 **Branch:** `feat/selector-architecture-audit-and-regression`  
 **Environment:** read-only audit of Supabase project `yeoakcafndmoqfqhevob`  
 **Date:** 22 December 2026  
-**Status:** NOT SIGNED OFF — Stage 1 remains open.
+**Status:** AUDIT BASELINE COMPLETE — CONDITIONAL STAGE 1 SIGN-OFF; NOT RELEASE APPROVED.
 
 This document records verified audit findings and the outstanding evidence needed to complete Stage 1. It does not authorise schema changes, production data changes or deployment.
 
@@ -269,3 +269,21 @@ The four specific outstanding tasks requested for this pass now have recorded di
 4. **Database/RLS/callers:** all 35 public tables have RLS enabled; grants and policy expressions inventoried; anon and authenticated role tests executed; product_admin context tested; application table/RPC callers statically inventoried. Confirmed defect: unconditional authenticated read policies expose under_review/unverified product models, relationships and attributes. A true sales JWT test is unavailable because there is no active sales profile.
 
 **Stage 1 can now close as an audit and architecture baseline only if the product owner accepts the confirmed RLS defect as a mandatory Stage 2 remediation and accepts that manufacturer-unverified candidates remain excluded.** It must not be described as production-ready or release-approved. The defect is recorded for Stage 2; no production changes were made here.
+
+
+## 8. Stage 1 audit closure
+
+The Stage 1 audit deliverables are now recorded with measured evidence:
+
+- all 289 named single-split candidate rows have a safe disposition; 246 are blocked and excluded from sales selection pending manufacturer evidence;
+- all 1,177 extracted multi-split matrix rows match their original workbook source rows exactly;
+- all 147 TTQ configuration rows generate the workbook verification key and expected first-match kit output, including the legacy Quad → Double Twin / `Qu` token mapping;
+- database grants, RLS policies, function security attributes and application table/RPC callers have been inventoried;
+- anon, ordinary authenticated and active product_admin role contexts have been tested using read-only or rolled-back SQL;
+- regression evidence and remaining UI/integration test limitations are recorded in `SELECTOR_REGRESSION_TEST_REGISTER.md`.
+
+**Stage 1 audit status: closed as an architecture and evidence baseline, with explicit exceptions carried forward.**
+
+This is not a production-readiness or release approval. The confirmed authenticated RLS exposure, broad table grants, missing real sales-user JWT/browser tests and unexecuted end-to-end UI regression cases are mandatory Stage 2 / release gates. Stage 2 must address them before sales visibility or selector release is considered safe. The 246 evidence-blocked candidates remain excluded until manufacturer evidence is obtained.
+
+No production data, schema, grants, RLS policies or deployed application code were changed during Stage 1.
