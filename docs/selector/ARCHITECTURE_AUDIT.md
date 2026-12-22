@@ -172,3 +172,69 @@ Still required before Stage 1 can be signed off:
 - Trace the complete multi-split back-door lookup tables, array formulas, combination strings, platform distinctions and correction-ratio rules, then compare these with the extracted workbook and live Supabase rows.
 - Reconcile all supported product types and their technical fields, not only the sample sheets inspected above.
 - Confirm whether the user intended a different, more detailed ACR Bible workbook/version. The currently uploaded file is not that detailed calculation reference.
+
+
+## Detailed legacy workbook formula trace — 22 December 2026
+
+### ACR calculator: exact workbook behaviour
+
+Source: `AC Quick Selector.xlsx`, worksheet `Quick Calc`.
+
+Cell/formula trace:
+- Inputs: D7 length, D11 width, D15 height (metres).
+- Floor area: D7 × D11.
+- Room volume: D7 × D11 × D15.
+- Empty-room watts: room volume × 40.
+- Heat source watts: people quantity × 150; printer quantity × 250; computer quantity × 200; coffee machine quantity × 500.
+- Total displayed cooling requirement: (empty-room watts + total additional watts) / 1,000, concatenated with “ kW”.
+
+The workbook formula does not round the underlying kW result. It concatenates the calculated numeric value into a display string. The React calculator currently stores the unrounded numeric result and displays it to two decimal places. This is a presentation difference, not a different load calculation. The digital specification should retain full precision internally and make display precision explicit (two decimal places is the current app behaviour).
+
+The legacy workbook does not impose a capacity rounding or oversizing increment in the room-load formula. Equipment selection is a separate step and must select only from actual supported nominal capacities and approved pairings. The engineer caveat is explicit in the workbook.
+
+### Legacy multi-split formula and lookup trace
+
+Sources: `NEW Daikin Multi Split Selector`, `Daikin Multi-Split` and `Multi-Split Back Door`.
+
+The back-door sheet is a multi-purpose lookup store, not one flat compatibility table. Its columns include:
+- A:E: indoor model number, works-on-multi flag, nominal kW, liquid pipe and gas pipe.
+- H:N: outdoor model, concatenated key, outdoor kW, number of units, combined key, outdoor label and brand.
+- P:S and V:AA: product/range/type/capacity reference data.
+- AC:AE: outdoor model and match/reference values.
+- AG:AL: range, indoor SKU, description, nominal kW, capacity class and selector display label.
+- AW:AY: outdoor model, connection ports and outdoor kW.
+
+The original Daikin multi-split sheet:
+1. Accepts up to five indoor unit selections.
+2. Looks up each selected indoor model's nominal capacity and “Works on Multi?” status.
+3. Displays per-indoor compatibility status, including “Compatible”, “Not Compatible” and “A9 Condensing Units Only”.
+4. Totals the selected indoor nominal capacities and counts selected units.
+5. Looks up compatible condensing units using the combination/lookup keys.
+6. Displays outdoor connection ports and outdoor nominal kW.
+7. Calculates correction ratio as total selected indoor nominal kW divided by outdoor nominal kW.
+8. Explicitly instructs the user not to quote if any selected indoor unit shows “Not Compatible”, and to contact the technical team when no matches are returned.
+
+The newer Eco selector uses a different lookup path:
+- Maps a display label to exact indoor SKU.
+- Looks up capacity class and nominal kW.
+- Sorts/concatenates capacity-class identifiers into a combination string.
+- Uses the combination lookup to return outdoor candidates.
+- Displays ports and outdoor kW.
+- Calculates correction ratio as total selected indoor kW / outdoor kW.
+
+Important distinction: the workbook contains multiple platform/range-specific lookup sections and older/non-Daikin content in the same back-door sheet. The formulas must be reconstructed by platform and exact key, not flattened into a universal “all indoor units compatible with all outdoor units” rule.
+
+### Multi-split evidence limitation
+
+The workbook's formula logic tells us how the legacy selector worked; it does not by itself prove that every historical model combination is valid against current manufacturer documentation. Legacy lookup results must be preserved as historical evidence and reconciled against current manufacturer-approved evidence. The live database's absence of approved MXM complete-combination rules remains a release blocker for a confirmed MXM whole-system recommendation.
+
+### Confirmed behaviour specification additions
+
+- The room load is per room; multi-split total is contextual only.
+- Multi-split requires each selected indoor model to be individually permitted on the chosen platform, then a separate whole-combination/outdoor validation.
+- Unit-count/port limits must be enforced.
+- The correction ratio is reported as selected indoor total nominal kW divided by outdoor nominal kW; allowable ratio limits must come from the applicable platform/manufacturer evidence and must not be invented.
+- If any selected indoor is explicitly incompatible, block the configuration.
+- If the combination lookup yields no approved match, do not quote/recommend; explain that technical review is required.
+- Expose outdoor capacity, connection-port count and correction ratio in the result, with the underlying rule/evidence reference.
+- Retain pipe and installation fields from the indoor/outdoor product records, but do not infer a combined installation allowance where manufacturer evidence has not defined one.
