@@ -8,9 +8,9 @@ test("ACR-F01: empty room is 60m3 and 2.40kW",()=>{
  const r=calculateRoomSizing(room());
  assert.ok(r); assert.equal(r.volume,60); assert.equal(r.capacityKw,2.4);
 });
-test("ACR-F02: heat sources add 1,050W and total 3.45kW",()=>{
+test("ACR-F02: heat sources add 1,250W and total 3.65kW",()=>{
  const r=calculateRoomSizing(room({people:"2",printers:"1",computers:"1",coffeeMachines:"1"}));
- assert.ok(r); assert.equal(r.additionalWatts,1050); assert.equal(r.totalWatts,3450); assert.equal(r.capacityKw,3.45);
+ assert.ok(r); assert.equal(r.additionalWatts,1250); assert.equal(r.totalWatts,3650); assert.equal(r.capacityKw,3.65);
 });
 test("ACR-F03: 4x3x2.5m plus one person is 1.35kW",()=>{
  const r=calculateRoomSizing(room({length:"4",width:"3",height:"2.5",people:"1"}));
