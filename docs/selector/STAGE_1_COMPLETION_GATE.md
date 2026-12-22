@@ -230,3 +230,42 @@ The workbook evidence tasks now have measured results:
 2. Full live application-caller testing with real sales/admin JWTs and end-to-end functional regression execution has not been performed. Existing build/typecheck evidence is not a substitute.
 
 No production data, schema, grants, RLS policies or deployment were changed during this validation pass. The working row-level evidence and validation register is retained as a separate workbook artifact in the conversation.
+
+
+### 7.7 Expanded application-table caller and admin-role test
+
+Static caller inventory across the inspected React components:
+
+| Component | Tables / RPCs called |
+|---|---|
+| App.tsx | user_profiles, product_models, manufacturers, product_relationships, product_attribute_values, product_media, product_model_documents, product_model_candidates |
+| SystemSelectorPanel.tsx | multi_split_platform_routes, multi_split_outdoor_models, multi_split_indoor_outdoor_compatibility, multi_split_indoor_sku_routes, multi_split_combination_rules, get_release1_single_split_options |
+| DataReviewPanel.tsx | product_model_candidates, candidate_review_evidence, candidate_review_events, user_profiles |
+| EvidenceManagementPanel.tsx | user_profiles, documents, product_attribute_values, product_attribute_evidence |
+| ModelCompatibilityAdminPanel.tsx | product_models, product_compatibility_groups, product_model_compatibility_members, user_profiles, product_compatibility_evidence, product_model_replacements |
+
+A product-admin role-context test was run inside a rolled-back transaction using the active product_admin profile:
+- product_model_candidates visible: 709;
+- candidate_review_events visible: 0 (no visible rows in this table at present);
+- unverified product_models visible: 228.
+
+This confirms that the product-admin role policy exposes the candidate review dataset as intended. It also confirms that the product-admin context sees unverified product models. The ordinary authenticated role still sees the same unverified models because the base authenticated product-model SELECT policy is unconditional.
+
+The database contains one active product_admin profile and no active sales-role profile. Therefore, a true named sales-user JWT session could not be tested from existing profiles. The plain authenticated database role test establishes the broad policy exposure but not the complete client session lifecycle.
+
+### 7.8 Grants and policy interpretation
+
+The grant inventory shows broad table-level privileges to anon/authenticated on many tables, including INSERT/UPDATE/DELETE/TRUNCATE/REFERENCES/TRIGGER. RLS is enabled on all 35 reviewed public tables, but FORCE RLS is false. The policies for most tables are SELECT-only; on those tables the broad write grants are constrained by the absence of permissive write policies. This is still a least-privilege defect and a future policy-change hazard.
+
+For admin-owned tables, explicit authenticated ALL policies check for an active product_admin or system_admin profile. The role-context test confirms the candidate table is visible to product_admin. It does not prove all write operations, because no writes were attempted and no writes are necessary for this audit.
+
+### 7.9 Revised gate assessment
+
+The four specific outstanding tasks requested for this pass now have recorded dispositions/results:
+
+1. **246 single-split candidates:** all 246 have a final safe disposition — blocked and excluded from the sales selector pending manufacturer evidence. The remaining 43 candidates also have explicit hold/conditional/block dispositions; none is silently promoted.
+2. **1,177 multi-split matrix rows:** exact source-row comparison passed 1,177/1,177 with zero extraction mismatches. This is workbook parity, not manufacturer approval.
+3. **TTQ:** 147/147 source rows produce the stored verification key and expected first-match kit output when the legacy Quad-to-Double-Twin mapping is respected. 43 duplicate keys and 55 later rows with different outputs remain intentionally first-match shadowed.
+4. **Database/RLS/callers:** all 35 public tables have RLS enabled; grants and policy expressions inventoried; anon and authenticated role tests executed; product_admin context tested; application table/RPC callers statically inventoried. Confirmed defect: unconditional authenticated read policies expose under_review/unverified product models, relationships and attributes. A true sales JWT test is unavailable because there is no active sales profile.
+
+**Stage 1 can now close as an audit and architecture baseline only if the product owner accepts the confirmed RLS defect as a mandatory Stage 2 remediation and accepts that manufacturer-unverified candidates remain excluded.** It must not be described as production-ready or release-approved. The defect is recorded for Stage 2; no production changes were made here.
