@@ -49,3 +49,43 @@ For each run, append:
 - Defect reference and retest commit
 
 A build passing does not mark functional tests as passed. No test may be marked passed without execution evidence.
+
+
+## Additional legacy ACR and catalogue scenarios
+
+| ID | Area | Scenario | Expected result | Type | Status |
+|---|---|---|---|---|---|
+| ACR-001 | Room sizing | 5 m × 5 m × 2.4 m, no heat sources | 60 m³, 2,400 W, 2.40 kW | Unit | Not run |
+| ACR-002 | Room sizing | Add 2 people, 1 printer, 1 computer, 1 coffee machine to ACR-001 | Additional load 1,050 W; total 3,450 W; 3.45 kW | Unit | Not run |
+| ACR-003 | Validation | Missing/zero/negative dimension | No capacity result; actionable validation shown | Unit | Not run |
+| ACR-004 | Validation | Non-numeric or negative heat-source quantity | Input rejected; must not silently become zero | Unit | Not run |
+| ACR-005 | Precision | Capacity displayed to 2 decimal places | Internal numeric value remains unrounded for matching | Unit | Not run |
+| ACR-006 | Scope | Single-split sizing with multiple saved rooms | Only the selected/served room is handed to single-split | Integration | Not run |
+| ACR-007 | Scope | Multi-split sizing with multiple rooms | Each room remains separate; combined load is context only | Integration | Not run |
+| ACR-008 | Caveat | Display sizing result | Preliminary guidance and engineer-verification caveat remain visible | UI | Not run |
+| MS-011 | Legacy parity | Five indoor selections | Five slots can be selected and exact model/group mapping is retained | Integration | Not run |
+| MS-012 | Legacy parity | Unknown indoor model code | No generated group code; configuration blocked with explanation | Unit | Not run |
+| MS-013 | Legacy parity | Complete combination key has no outdoor match | No outdoor recommendation; technical-team escalation shown | Integration | Not run |
+| MS-014 | Legacy parity | Outdoor candidate returned | Exact outdoor model, connection ports and nominal kW shown | Integration | Not run |
+| MS-015 | Legacy parity | Correction ratio | Ratio equals total selected indoor nominal kW / outdoor nominal kW; informational unless a sourced platform threshold exists | Unit | Not run |
+| MS-016 | Legacy parity | Any indoor marked not compatible | Entire configuration cannot proceed to quote/review as approved | Integration | Not run |
+| MS-017 | Platform separation | Standard versus Eco | Only rules from selected platform/range are used | Unit | Not run |
+| MS-018 | Platform separation | Daikin versus Midea lookup | No cross-manufacturer lookup contamination | Unit | Not run |
+| TECH-001 | Technical data | Open exact single-split pairing | Required controls, pipe sizes/runs, electrical and refrigerant fields shown where evidenced | Integration | Not run |
+| TECH-002 | Technical data | Missing technical field | Missing value is labelled unavailable; not inferred from another model | Unit | Not run |
+| TECH-003 | Technical data | Installation orientation condition | Horizontal/vertical-only restriction remains visible in selection and review | Unit | Not run |
+| TECH-004 | Accessories | Cassette configuration | Required panel/controller/accessory components are included where source says they are mandatory | Integration | Not run |
+| TECH-005 | Product detail | Outdoor unit has multiple indoor relationships | Related models are shown with exact relationship scope and evidence status | UI | Not run |
+| EVID-001 | Evidence | Legacy workbook row without current manufacturer confirmation | Candidate/legacy-only status; not a confirmed recommendation | Unit | Not run |
+| EVID-002 | Evidence | Conflicting workbook sources | Conflict is recorded and recommendation blocked until adjudicated | Unit | Not run |
+| EVID-003 | Evidence | Model identity verified but pairing not verified | Product may be visible in catalogue; configuration pairing remains blocked | Unit | Not run |
+
+## Test data and expected ACR fixtures
+
+| Fixture | Dimensions | Heat sources | Expected volume | Expected load |
+|---|---|---|---:|---:|
+| ACR-F01 | 5 × 5 × 2.4 m | None | 60 m³ | 2.40 kW |
+| ACR-F02 | 5 × 5 × 2.4 m | 2 people, 1 printer, 1 computer, 1 coffee machine | 60 m³ | 3.45 kW |
+| ACR-F03 | 4 × 3 × 2.5 m | 1 person | 30 m³ | 1.35 kW |
+
+All additional scenarios remain **Not run** until automated or controlled manual execution produces evidence. Legacy parity tests must compare outputs against the workbook formulas and exact source rows, not screenshots alone.
