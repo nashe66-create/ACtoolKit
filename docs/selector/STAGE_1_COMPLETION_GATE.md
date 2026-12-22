@@ -1,0 +1,153 @@
+# Stage 1 Completion Gate — Evidence and Technical Audit
+
+**Branch:** `feat/selector-architecture-audit-and-regression`  
+**Environment:** read-only audit of Supabase project `yeoakcafndmoqfqhevob`  
+**Date:** 22 December 2026  
+**Status:** NOT SIGNED OFF — Stage 1 remains open.
+
+This document records verified audit findings and the outstanding evidence needed to complete Stage 1. It does not authorise schema changes, production data changes or deployment.
+
+## 1. Product catalogue and evidence reconciliation
+
+### 1.1 Workbook anomaly register
+The 92 anomaly records in the April 2026 Price Book reconciliation have been classified. Historic code-generation differences are normalised to the current book; copied labels are distinguished from equipment identity; accessory and electrical fields are separate from indoor/outdoor pairing identity.
+
+The FCAHG140H / RZAG140NV1 fuse discrepancy is resolved using the manufacturer value for the recorded single-phase outdoor model: 32A maximum fuse. The three FCAG controller/panel differences are treated as accessory-field mapping differences, not pairing conflicts.
+
+**Important boundary:** this closes the 92 anomaly exercise only. It does not verify all catalogue candidates.
+
+### 1.2 Named single-split candidates
+The full evidence workbook contains 289 candidate rows. Current evidence-closure distribution:
+
+| Evidence closure | Rows |
+|---|---:|
+| Manufacturer evidence still required | 246 |
+| Historical family evidence only; current candidate codes unverified | 15 |
+| Pairing evidence found; canonical full SKU still to normalise | 12 |
+| Generation conflict; correct indoor/outdoor mapping required | 7 |
+| Partial route-specific pairing evidence | 3 |
+| Partial Stylish CB 20/25/35 evidence only | 3 |
+| Pairing evidence found; full SKU suffix normalisation required | 3 |
+| **Total** | **289** |
+
+The candidate workbook distinguishes identity evidence from pairing evidence. These must remain independent decisions. Candidate capacity values are not manufacturer-confirmed simply because they appear in the source workbook.
+
+Known decisions include:
+- Sensira FTXF-F/RXF-F and FTXF-F/RXF-D9 have supporting pairing evidence for the documented capacities; do not accept FTXF-J/RXF-J as a pair where the manufacturer table specifies FTXF-F indoor with RXF-J outdoor.
+- Comfora FTXP-N/RXP-N9 has supporting pairing evidence for the listed classes; candidate 2027 P-generation codes remain unverified.
+- Stylish evidence supports FTXA-CB/RXA-A8 black 20/25/35 only; other finishes/capacities remain open.
+- Perfera A-generation standard RXM evidence supports only the listed classes in its table; RZAG long-pipe routes are separate evidence paths.
+- Historical Emura evidence does not establish the current candidate AB9/AS9/AW9 SKUs.
+- Ururu Sarara FTXZ-N/RXZ-N has pairing evidence for listed classes, but shortened candidate codes still need canonical full-SKU mapping.
+
+**Gate:** do not claim product catalogue reconciliation complete until all candidate rows have a disposition: verified current code, superseded/alias, rejected, or evidence required, with evidence provenance and exact pairing decision where relevant. The 246 evidence-required rows are a material open item.
+
+## 2. Multi-split and TTQ validation
+
+### 2.1 Workbook baseline
+The extraction workbook contains:
+- 1,177 multi-split matrix rows;
+- 92 multi-split indoor rows;
+- 28 multi-split outdoor rows;
+- 148 TTQ configuration rows (including the header in the extraction count).
+
+The legacy multi-split workbook is not one flat matrix: it includes separate indoor eligibility, outdoor capacity/port, platform, Standard/Eco and combination lookup blocks. Route and model identity must be preserved.
+
+### 2.2 Live database snapshot
+Read-only Supabase counts:
+
+| Dataset | Total | Verified/approved |
+|---|---:|---:|
+| product_models | 355 | 104 |
+| product_relationships | 13 | 13 |
+| multi_split_platform_routes | 3 | 2 |
+| multi_split_outdoor_models | 16 | 13 |
+| multi_split_indoor_sku_routes | 85 | 78 |
+| multi_split_indoor_outdoor_compatibility | 347 | 347 |
+| product_compatibility_groups | 67 | 64 |
+
+MXF currently has 12 SKU routes, 12 connectability rows and 9 operational-confirmed combination rules. MXM has 69 SKU routes, 335 connectability rows and no approved full-combination rules. MWXM has 4 SKU routes and remains under review. Individual connectability is not full-combination approval.
+
+The route-separated test register identifies unresolved controls:
+- prevent cross-route fallback;
+- preserve exact per-model eligibility flags;
+- model FVXM's “A9 condensing units only” restriction explicitly;
+- do not infer eligibility from family prefixes;
+- do not treat capacity concatenation as proof of a manufacturer-approved combination;
+- unsupported selections must hard-stop, not return a closest-match quote.
+
+### 2.3 TTQ parity
+The TTQ calculator uses concatenated verification strings and XLOOKUP first-match behaviour. It returns indoor, CU, refnet, refnet quantity, fascia and controller outputs. User decision is to preserve workbook logic exactly, including duplicate-key first-match behaviour. No additional checks or inferred approvals may be introduced.
+
+There are 43 duplicate verification keys in the legacy TTQ Back Door. This is a parity limitation to preserve and document, not an invitation to redesign the lookup.
+
+**Gate:** complete row-level parity checks for all 1,177 matrix rows and all 148 TTQ configurations; demonstrate expected output for each supported input and ensure no route contamination. Existing comparison register contains eight scenarios, but several are not yet recalculated in both legacy and current selector.
+
+## 3. Database, RPC and security trace
+
+### 3.1 Migrations
+The live project reports 29 migrations from initial catalogue schema through selector, multi-split, compatibility identity, MXF combination rules and room-sizing capacity filter. The migration list has been captured in the audit record.
+
+### 3.2 Single-split RPC
+`public.get_release1_single_split_options(p_range text, p_capacity_kw numeric)` is:
+- SQL, STABLE, SECURITY DEFINER;
+- owned by postgres;
+- pinned to `search_path=public, pg_temp`;
+- executable by anon and authenticated;
+- limited in its SQL body to verified/approved Sensira and Comfora indoor/outdoor models, confirmed verified/approved relationships, Wall Mounted indoor category and Outdoor Units outdoor category;
+- filters capacity using indoor nominal cooling capacity.
+
+Risks/gaps to document and test:
+- authenticated RLS policies on product models, relationships and attributes currently use `qual=true`, exposing all rows to authenticated users at table level; this conflicts with a simple assumption that all authenticated users see only verified/approved catalogue data.
+- the SECURITY DEFINER function has an explicit search_path and explicit source-status filters, which are positive controls; however its broad anon execute grant and data returned should be tested under anon and authenticated roles.
+- lateral attribute/identifier subqueries use `LIMIT 1` without deterministic ordering, so duplicate values/aliases could yield nondeterministic selection.
+- the RPC only includes Sensira and Comfora, and only Wall Mounted indoor / Outdoor Units categories. It is not a general single-split engine.
+- verify exact RLS and grants for every table used by catalogue, document and admin panels, not only selector tables.
+
+### 3.3 Multi-split RLS
+Public SELECT policies are restricted to verified/approved routes, outdoor models, SKU routes and compatibility rows. Combination rules have two duplicate public SELECT policies with the same active status predicate and duplicate admin ALL policies. This is redundant policy configuration; do not remove during Stage 1.
+
+Product admins/system admins have admin policies through active user_profiles role checks. Verify table grants as well as RLS policies and test actual role contexts.
+
+**Gate:** complete table-by-table policy/grant matrix, function inventory, caller inventory and anon/authenticated/product-admin test evidence. No security changes in Stage 1.
+
+## 4. End-to-end selector behaviour specification
+
+Required journey:
+1. User selects system type / route.
+2. Room calculator supplies preliminary per-room load; single-split passes one served room, multi-split preserves each room independently.
+3. Selector filters by manufacturer, system type, platform route and equipment role before model lookup.
+4. Indoor model eligibility is exact-SKU and route-specific.
+5. Multi-split selection checks indoor count, ports, exact combination key and approved full-combination rule; individual connectability alone is insufficient.
+6. Outdoor result must be exact and quote-eligible; unsupported/unknown combinations hard-stop with a clear reason.
+7. Product catalogue is organised by system type first, then equipment role (indoor, outdoor, pairing, panel, controller, accessory).
+8. Product detail displays related indoor/outdoor models at the top when supported by verified relationships, then technical attributes, documents and accessories.
+9. Sales users see verified/approved catalogue data; product administrators retain review access.
+
+Observed code gaps:
+- RoomCalculator uses legacy 40 W/m³ plus 150 W/person, 250 W/printer, 200 W/computer and 500 W/coffee machine. It silently coerces invalid/negative heat-source inputs to zero rather than rejecting them.
+- RoomCalculator defaults to Single-split; SystemSelectorPanel has its own state and may default to Multi-split when no sizing context is passed. This can create inconsistent system state.
+- current SystemSelectorPanel includes MXF and MXM route labels, but no MWXM option in the route choices.
+- MXF has full combination rules; MXM has individual connectability only and must not be represented as full-combination approved.
+- current App catalogue system type may fall back to model-code prefix inference where category data is absent; this must be replaced by explicit structured classification for canonical catalogue records.
+- product detail and catalogue UX still require the agreed system-type-first / related-pair-first redesign.
+
+## 5. Regression baseline
+
+Package scripts include `typecheck` and `build` (`tsc -b && vite build`). No test runner is declared in package.json. Therefore, an executable functional regression suite is not currently established.
+
+The existing selector test register contains eight comparison scenarios. Only cached examples exist for some scenarios; several positive controls have not been recalculated in both legacy and current selector. The wider regression register contains 32 scenarios, but actual pass/fail evidence is not yet recorded.
+
+**Gate:** create executable tests for calculation validation, exact code matching, route isolation, single-split pairing, multi-split full combinations, TTQ workbook parity, role visibility, evidence status and product detail relationships. Run typecheck/build and record outputs. Do not deploy.
+
+## 6. Stage 1 sign-off decision
+
+**NOT SIGNED OFF.** The following are blocking:
+1. 246 named single-split candidate rows still require manufacturer evidence or a justified rejection/supersession disposition.
+2. Multi-split row-level parity across the 1,177 matrix rows is not yet demonstrated.
+3. TTQ row-level parity across all 148 configurations is not yet demonstrated.
+4. Table-by-table RLS/grant and caller tests remain incomplete.
+5. Current functional regression tests have not been executed; package has no test runner.
+6. The selector behaviour specification and actual implementation gap list need final approval.
+
+No production schema/data changes or deployment are authorised by this audit. Stage 2 should begin only after these gates are closed or explicitly accepted as bounded exceptions by the product owner.
