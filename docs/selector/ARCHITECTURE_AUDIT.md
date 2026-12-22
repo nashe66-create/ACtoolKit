@@ -398,3 +398,16 @@ Stage 1 remains **in progress**. Architecture and expected behaviour are now doc
 6. Automated test tooling and fixtures need a concrete design aligned to the completed rule contract; the register is a test specification and has not been executed.
 
 No Stage 2 implementation, database migration, production data write, or deployment is authorised by this audit document. Stage 1 exits only when the above items have evidence-backed dispositions and the regression suite can be implemented without guessing.
+
+
+## Supabase RLS review — connected live project
+
+Read-only inspection of `pg_policies` confirms admin write policies on the multi-split route, outdoor, SKU-route, compatibility, combination and evidence tables are restricted to active `product_admin` / `system_admin` profiles.
+
+Two issues require explicit Stage 1 disposition before Stage 2:
+1. `product_models` has an authenticated SELECT policy with `qual = true`, in addition to an anon policy limited to verified/approved. Authenticated users therefore have broader row visibility than anonymous users. The current UI filters products in its query, but client-side filtering is not a security boundary. Confirm whether this broad authenticated access is intentional; if not, tighten it in a reviewed migration.
+2. `product_relationships` likewise has an authenticated SELECT policy with `qual = true`, while anonymous access is limited to approved confirmed/conditional relationships. Authenticated users can therefore read rows the selector must not expose as approved. The configuration API must enforce status server-side, and the RLS policy should be reviewed for least privilege.
+
+The multi-split combination, SKU route, compatibility, outdoor, platform and evidence tables have duplicate permissive SELECT policies for the same public status condition. This is not an approval bypass by itself because the duplicate predicates match, but it creates avoidable policy ambiguity and should be consolidated only after confirming all consumers and access intent.
+
+No policies were changed. This is a security finding, not a production fix.
