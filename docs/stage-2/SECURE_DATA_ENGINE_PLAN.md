@@ -186,3 +186,26 @@ ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public
 ```
 
 These statements are not yet applied. Existing explicit grants on current functions and tables must be inventoried and retained only where required.
+
+
+## 9. Implementation progress — 22 December 2026
+
+All work below is on `feat/stage-2-secure-data-engine`; no additional GitHub branch was created for this continuation.
+
+- Added `supabase/migrations/20261222090000_stage2_sales_rls.sql` with role-aware product visibility, admin-only internal review reads, published-parent checks for identifiers/media/documents, membership/replacement scoping, least-privilege browser write grants, and default-privilege revocation.
+- Corrected the room calculator to reject invalid, negative, fractional or non-numeric heat-source quantities rather than silently treating invalid input as zero.
+- Corrected the multi-split selector so outdoor candidates require a complete combination rule. Individual MXM connectability is no longer treated as complete configuration approval; MXM remains blocked until complete-combination evidence is loaded.
+- Added `.github/workflows/stage-2-build.yml` to run the TypeScript/Vite build on pushes to this branch and pull requests to main.
+- The existing catalogue is already system-type-first, with indoor/outdoor/equipment-role filtering after system type selection. The product detail page already places related indoor/outdoor relationships immediately below the product hero. These areas need regression verification rather than being described as newly implemented.
+
+### Not yet accepted / blockers
+
+- The SQL migration has **not** been applied to the live Supabase project. The only available database is the live project; creating a disposable Supabase branch requested a cost confirmation and the user has instructed not to create another branch. Do not apply untested security changes to production.
+- The new GitHub Actions workflow has been committed, but no run result has yet been returned. Build status must be checked before acceptance.
+- Authenticated role tests after the migration are outstanding: ordinary sales, product_admin, system_admin, plus anon. The earlier live baseline confirmed the defect, but it is not a post-fix test.
+- The migration's broad table-write revocation must be validated against every browser-side write caller and edge-function path before application. Existing admin panels identified so far use five direct-write tables; workbook import and candidate review use edge-function paths.
+- The full MXM combination evidence is not present. This is an intentional quote-block, not a software defect to bypass.
+- The 246 single-split candidates still require manufacturer evidence and remain blocked.
+- TTQ parity still requires an executable implementation test against the workbook's first-match semantics; workbook formula recalculation in LibreOffice is not accepted as proof.
+
+**Stage 2 is in implementation, not complete.** Completion requires the migration to pass in a safe test database, a successful build, role and selector regression tests, and closure of the evidence/configuration acceptance gates. No production migration or deployment is authorised by this document.
