@@ -203,7 +203,7 @@ All work below is on `feat/stage-2-secure-data-engine`; no additional GitHub bra
 - The SQL migration has **not** been applied to the live Supabase project. The only available database is the live project; creating a disposable Supabase branch requested a cost confirmation and the user has instructed not to create another branch. Do not apply untested security changes to production.
 - GitHub Actions build validation now passes after removing npm cache configuration that required a lockfile absent from this repository. The workflow completed successfully on commits `cf6b810` and `59d4672`; TypeScript/Vite build gate is green.
 - Authenticated role tests after the migration are outstanding: ordinary sales, product_admin, system_admin, plus anon. The earlier live baseline confirmed the defect, but it is not a post-fix test.
-- The migration's broad table-write revocation still requires a complete caller/grant audit. The known direct admin writes are `product_attribute_evidence`, `product_compatibility_evidence`, `product_compatibility_groups`, `product_model_compatibility_members`, and `product_model_replacements`; candidate review uses an Edge Function. The migration does not yet address function EXECUTE grants already present on existing RPCs.
+- The migration's broad table-write revocation still requires a complete caller/grant audit. The known direct admin writes are `product_attribute_evidence`, `product_compatibility_evidence`, `product_compatibility_groups`, `product_model_compatibility_members`, `product_model_replacements`, and `multi_split_approved_combinations`; candidate review uses an Edge Function. The migration revokes PUBLIC/anon/authenticated default EXECUTE for newly created functions; existing function EXECUTE grants still require explicit review. `multi_split_approved_combinations` has an existing product-admin ALL policy and is included in the restored direct-write grant.
 - The full MXM combination evidence is not present. The selector now explicitly blocks the current Sensira group-code mapping from being reused for MXM; this is an intentional quote-block, not a software defect to bypass.
 - The 246 single-split candidates still require manufacturer evidence and remain blocked.
 - TTQ parity still requires an executable implementation test against the workbook's first-match semantics; workbook formula recalculation in LibreOffice is not accepted as proof.
@@ -220,3 +220,12 @@ All work below is on `feat/stage-2-secure-data-engine`; no additional GitHub bra
 - The application write-caller inventory has confirmed direct writes in the two admin panels listed above. Continue repository-wide audit before accepting schema-wide write revocation.
 
 **Updated status:** application build is green; the database migration and role-based security tests remain unaccepted. No production database changes or deployment have been made.
+
+
+## 11. Direct-write caller audit update — 22 December 2026
+
+A repository-wide source-file inventory identified one additional browser-side admin write path in `MultiSplitAdminPanel.tsx`: inserts into `multi_split_approved_combinations`. The live policy inspection confirmed an existing product_admin/system_admin ALL policy and a public read policy limited to verified/approved confirmed/conditional records. The migration now explicitly restores authenticated DML on this table so that the existing admin workflow is not broken by the schema-wide write revoke.
+
+The migration's default function privileges now also revoke EXECUTE from `PUBLIC`, as well as anon/authenticated, for future functions created by the two inspected owner roles. Existing public-schema function grants remain separately inventoried and are not silently revoked.
+
+**Outstanding:** local/disposable database execution of the migration, post-migration role tests, and review of current sequence grants and existing RPC execution remain required before production application.
