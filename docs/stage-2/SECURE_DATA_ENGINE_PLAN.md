@@ -201,11 +201,22 @@ All work below is on `feat/stage-2-secure-data-engine`; no additional GitHub bra
 ### Not yet accepted / blockers
 
 - The SQL migration has **not** been applied to the live Supabase project. The only available database is the live project; creating a disposable Supabase branch requested a cost confirmation and the user has instructed not to create another branch. Do not apply untested security changes to production.
-- The new GitHub Actions workflow has been committed, but no run result has yet been returned. Build status must be checked before acceptance.
+- GitHub Actions build validation now passes after removing npm cache configuration that required a lockfile absent from this repository. The workflow completed successfully on commits `cf6b810` and `59d4672`; TypeScript/Vite build gate is green.
 - Authenticated role tests after the migration are outstanding: ordinary sales, product_admin, system_admin, plus anon. The earlier live baseline confirmed the defect, but it is not a post-fix test.
-- The migration's broad table-write revocation must be validated against every browser-side write caller and edge-function path before application. Existing admin panels identified so far use five direct-write tables; workbook import and candidate review use edge-function paths.
-- The full MXM combination evidence is not present. This is an intentional quote-block, not a software defect to bypass.
+- The migration's broad table-write revocation still requires a complete caller/grant audit. The known direct admin writes are `product_attribute_evidence`, `product_compatibility_evidence`, `product_compatibility_groups`, `product_model_compatibility_members`, and `product_model_replacements`; candidate review uses an Edge Function. The migration does not yet address function EXECUTE grants already present on existing RPCs.
+- The full MXM combination evidence is not present. The selector now explicitly blocks the current Sensira group-code mapping from being reused for MXM; this is an intentional quote-block, not a software defect to bypass.
 - The 246 single-split candidates still require manufacturer evidence and remain blocked.
 - TTQ parity still requires an executable implementation test against the workbook's first-match semantics; workbook formula recalculation in LibreOffice is not accepted as proof.
 
 **Stage 2 is in implementation, not complete.** Completion requires the migration to pass in a safe test database, a successful build, role and selector regression tests, and closure of the evidence/configuration acceptance gates. No production migration or deployment is authorised by this document.
+
+
+## 10. CI validation update — 22 December 2026
+
+- Initial workflow runs failed before dependency installation because `actions/setup-node` npm caching requires a lockfile, and this repository has no package lock. Removed the cache setting; no dependency or application files were changed for this fix.
+- GitHub Actions runs on commits `cf6b810` and `59d4672` completed successfully. The TypeScript/Vite build job passed.
+- Selector hardening: `SystemSelectorPanel.tsx` now returns no multi-split outdoor candidates for MXM until a route-specific complete-combination group-code mapping and manufacturer/operational evidence are available. MXF retains its explicit Sensira group-key matching.
+- Live Supabase inspection confirms two existing public-schema functions currently have EXECUTE granted to anon/authenticated: `get_release1_single_split_options(text,numeric)` and `is_public_product_document(uuid)`. Their access is not changed by the current migration. They require explicit function security review and tests; default privileges only affect future functions.
+- The application write-caller inventory has confirmed direct writes in the two admin panels listed above. Continue repository-wide audit before accepting schema-wide write revocation.
+
+**Updated status:** application build is green; the database migration and role-based security tests remain unaccepted. No production database changes or deployment have been made.
