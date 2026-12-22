@@ -1,4 +1,4 @@
-name: Stage 2 build and PostgreSQL security validation
+name: Stage 1 and Stage 2 build and regression validation
 
 on:
   push:
@@ -20,6 +20,8 @@ jobs:
         run: npm install
       - name: Typecheck and build
         run: npm run build
+      - name: Run ACR regression tests
+        run: npm test
 
   postgres-security:
     runs-on: ubuntu-latest
