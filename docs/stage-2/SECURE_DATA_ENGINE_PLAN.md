@@ -1,0 +1,150 @@
+# Stage 2 — Secure Data and Configuration Engine
+
+Branch: `feat/stage-2-secure-data-engine`  
+Base: Stage 1 audit branch  
+Project: `yeoakcafndmoqfqhevob`
+
+## Scope and safety
+
+Stage 2 starts with database access remediation, then builds the evidence-aware product/configuration service. This branch is isolated from `main`.
+
+**No production SQL, grants, policies, data, or deployed application code have been changed by this Stage 2 start.** The SQL in this document is a proposed remediation design, not an applied migration. It must be exercised against a disposable Supabase branch/local database and verified before any production application.
+
+## 1. Confirmed baseline
+
+Read-only inspection of the live project on 22 December 2026 confirmed:
+
+- RLS is enabled on all 35 public tables inspected; FORCE RLS is false.
+- `product_models`, `product_relationships`, and `product_attribute_values` each have an authenticated SELECT policy with `USING (true)`.
+- Other unconditional authenticated read policies exist on `compatibility_rules`, `data_sources`, `document_versions`, `documents`, `evidence_records`, `import_batches`, `import_rows`, `product_categories`, `product_families`, `product_identifiers`, `product_media`, `product_model_documents`, `sbs_items`, and `verification_records`.
+- Admin-only policies already exist on candidate review, workbook source, compatibility review and multi-split management tables.
+- `product_attribute_evidence` is intentionally writable by product admins through the client and has explicit admin INSERT/UPDATE/DELETE policies.
+- `product_compatibility_evidence`, `product_compatibility_groups`, `product_model_compatibility_members`, and `product_model_replacements` are written by the compatibility admin panel and have admin ALL policies.
+- `SystemSelectorPanel` currently reads the multi-split route tables; it does not write them.
+- Anonymous and authenticated table grants are broad on many tables, including DML and TRUNCATE. RLS is the current row control; the grants are not least-privilege.
+
+### Required access model
+
+| Data class | anon | authenticated sales | product_admin / system_admin |
+|---|---|---|---|
+| Published product models | Read verified/approved | Read verified/approved | Read all statuses |
+| Product relationships | Read verified/approved + confirmed/conditional | Same | Read all statuses |
+| Product attributes | Read verified/approved values for published models | Same | Read all statuses |
+| Product identifiers | Read identifiers only for published models | Same | Read all |
+| Categories, families, manufacturers, attribute definitions | Read reference data | Read reference data | Read all |
+| Product media | Read accepted media for published models | Same | Read all |
+| Documents and model-document links | Read current/public docs for published models | Same | Read all |
+| Evidence, imports, verification and workbook review data | No access unless explicitly public evidence policy applies | No access | Read review data |
+| Candidate review | No access | No access | Read; writes via authorised review function |
+| Admin-managed compatibility/evidence tables | Public verified/approved rows only | Public verified/approved rows only | Full access under admin policies |
+| User profiles | No access | Own profile only | Own profile only; admin check must not expose other profiles |
+
+No authorization decision may use user-editable `user_metadata`. Admin checks must use the existing `user_profiles` row tied to `auth.uid()`, with `active=true` and role in `product_admin`, `system_admin`.
+
+## 2. Proposed policy remediation
+
+### Product models
+Replace the unconditional authenticated SELECT policy with:
+- published rows where `source_status IN ('verified','approved')`; OR
+- an active product_admin/system_admin profile for `auth.uid()`.
+
+### Product relationships
+Sales and anonymous users should see only rows where:
+- relationship `source_status IN ('verified','approved')`;
+- `compatibility_status IN ('confirmed','conditional')`;
+- both linked product models are published.
+
+Admins retain access to all review rows.
+
+### Product attribute values
+Sales and anonymous users should see only rows where:
+- attribute value `source_status IN ('verified','approved')`;
+- parent product model is `verified` or `approved`.
+
+Admins retain access to all review rows.
+
+### Related catalogue tables
+- `product_identifiers`: gate by parent product status.
+- `product_media`: gate accepted media by parent product status; admins see all.
+- `documents`: preserve the current public-document predicate; add admin visibility for review documents.
+- `product_model_documents`: require a current document and published parent product for sales; admins see all.
+- `product_attribute_evidence`: public read only for verified/approved evidence attached to a verified/approved attribute and product; preserve admin write policies.
+- `product_compatibility_evidence`: public read only verified/approved evidence; admins see all.
+- `product_compatibility_groups`, `product_model_compatibility_members`, `product_model_replacements`: public read only verified/approved rows with published related product models; admins see all.
+- `compatibility_rules`, `data_sources`, `evidence_records`, `import_batches`, `import_rows`, `document_versions`, `verification_records`, `workbook_sheets`, `workbook_source_rows`, and candidate review tables: admin-only unless an inspected application caller proves a specific published read requirement.
+- Reference tables (manufacturers, product_categories, product_families, attribute_definitions) may remain readable if their contents are non-sensitive; confirm their row contents before final policy decision.
+- `sbs_items`: restrict until the caller and intended sales use are confirmed.
+
+### Grants
+- Revoke all write privileges from `anon` on every public table; grant only SELECT where the corresponding public policy is intended.
+- Remove broad authenticated DML from read-only tables.
+- Retain authenticated DML only for tables with an existing admin-only write policy and an inspected client write caller: `product_attribute_evidence`, `product_compatibility_evidence`, `product_compatibility_groups`, `product_model_compatibility_members`, and `product_model_replacements`. RLS remains mandatory.
+- Multi-split tables currently have admin policies but no selector write caller. Keep writes disabled for client roles until an actual admin workflow is implemented and tested.
+- Never grant TRUNCATE to anon/authenticated.
+- Preserve service_role and owner privileges; do not expose service_role credentials to the browser.
+
+## 3. Function review
+
+`public.get_release1_single_split_options(text,numeric)` is SQL, STABLE, SECURITY DEFINER, owned by postgres, with `search_path=public,pg_temp`; EXECUTE is granted to anon, authenticated and service_role.
+
+Positive: pinned search path and explicit published product / confirmed relationship predicates.
+
+Required changes before release:
+- decide whether anonymous execution is required; current selector is an app feature and may not need it;
+- if SECURITY DEFINER remains, treat it as a public API endpoint and retain strict row predicates;
+- add deterministic ordering to each attribute/identifier lateral lookup (for example verified status then created_at/id) after checking duplicate data;
+- add tests for anon, sales and admin contexts;
+- do not replace it with SECURITY INVOKER until caller permissions and RLS joins are tested, because this could silently break the selector.
+
+`is_public_product_document(uuid)` is also SECURITY DEFINER and callable by anon/authenticated. Inspect its body and callers as part of document policy work. `rls_auto_enable()` is postgres/service-role only.
+
+## 4. Caller inventory
+
+| Caller | Tables / RPCs |
+|---|---|
+| App catalogue/detail | user_profiles, product_models, manufacturers, product_relationships, product_attribute_values, product_media, product_model_documents |
+| SystemSelectorPanel | multi_split_platform_routes, multi_split_outdoor_models, multi_split_indoor_outdoor_compatibility, multi_split_indoor_sku_routes, multi_split_combination_rules, get_release1_single_split_options |
+| DataReviewPanel | product_model_candidates, candidate_review_evidence, candidate_review_events, user_profiles; writes through review-ac-candidates Edge Function |
+| EvidenceManagementPanel | documents, product_attribute_values, product_attribute_evidence, user_profiles; direct admin evidence insert/update |
+| ModelCompatibilityAdminPanel | product_models, product_compatibility_groups, product_model_compatibility_members, product_compatibility_evidence, product_model_replacements, user_profiles; direct admin inserts |
+
+UI checks are not a security boundary. Every caller must be tested under anon, ordinary authenticated, product_admin and system_admin contexts.
+
+## 5. Migration/test sequence
+
+1. Export current policy, grant, function and row-count baseline.
+2. Create a local/disposable Supabase branch matching the live schema and migration history.
+3. Apply policy changes there only.
+4. Apply least-privilege grants after confirming all direct client writes.
+5. Test role matrix:
+   - anon sees published catalogue only and cannot write;
+   - sales sees published catalogue only and cannot access review/import/evidence internals;
+   - product_admin and system_admin see review rows and can use the current admin write flows;
+   - sales cannot insert/update/delete admin data;
+   - no user can elevate role through user_metadata or direct profile writes.
+6. Test every application caller, including nested selects and documents.
+7. Test RPC outputs and failure modes; run Supabase security advisors.
+8. Generate and review migration from the tested schema; include rollback SQL.
+9. Only then consider a production migration. No production change is part of this branch preparation.
+
+## 6. Stage 2 data/configuration engine after security
+
+- Use explicit system type, equipment role, model identity, pairing identity and evidence status as separate fields.
+- Keep the 246 manufacturer-evidence-blocked single-split candidates out of the sales catalogue.
+- Preserve the exact workbook TTQ lookup behaviour, including Quad -> Double Twin / `Qu` and first-match duplicates.
+- Multi-split quote eligibility requires approved full combination evidence. MXM individual connectability is not full-combination approval.
+- Do not infer pairings from capacity or model prefixes.
+- Keep source provenance and historical codes as aliases/history; canonical sales-facing codes follow the April 2026 Daikin Price Book where supported.
+
+## 7. Stage 2 acceptance gates
+
+- Sales cannot read unverified/under_review product, pairing, attribute, document or review data.
+- Product admins retain intended review and write workflows.
+- Anonymous users cannot perform writes.
+- Broad table grants removed or justified.
+- RPC function ACL and security-definer behaviour explicitly approved and tested.
+- Existing published selector outputs remain unchanged unless an approved data/configuration decision requires a change.
+- Automated RLS and caller tests pass.
+- Migration and rollback reviewed before production application.
+
+**Current status:** branch created; live baseline re-inspected; no schema or production changes applied. Next implementation step is to reproduce the current schema on a disposable database and implement/test the RLS and grant migration there.
