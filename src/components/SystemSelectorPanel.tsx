@@ -73,15 +73,17 @@ export default function SystemSelectorPanel({db,products,onOpenProduct,initialSi
  const chosenProducts=chosenIds.map(id=>products.find(p=>p.id===id)).filter(Boolean) as Product[];
  const exactMatches=useMemo(()=>{
   if(chosenProducts.length===0)return [];
-  const selectedGroups=chosenProducts.map(p=>skuRoutes.find(s=>s.model_code.toUpperCase()===p.model_code.toUpperCase()&&(s.source_status==="verified"||s.source_status==="approved"))?.compatibility_group_id).filter(Boolean) as string[];
-  if(selectedGroups.length!==chosenProducts.length)return [];
-  const groupCodes=chosenProducts.map(p=>skuRoutes.find(s=>s.model_code.toUpperCase()===p.model_code.toUpperCase())?.indoor_capacity_class).filter((x):x is number=>typeof x==="number").map(n=>"SENSIRA-FTXF-"+n).sort();
-  if(groupCodes.length!==chosenProducts.length)return [];
+  const selectedRoutes=chosenProducts.map(p=>skuRoutes.find(s=>s.model_code.toUpperCase()===p.model_code.toUpperCase()&&(s.source_status==="verified"||s.source_status==="approved")));
+  if(selectedRoutes.some(s=>!s))return [];
   return outdoors.filter(o=>{
    if(chosenProducts.length>(o.port_count??o.max_indoor_units??0)||chosenProducts.length>(o.max_indoor_units??0))return false;
-   return combinationRules.some(rule=>rule.outdoor_model_id===o.id&&rule.indoor_count===chosenProducts.length&&[...rule.indoor_group_codes].sort().join("|")===groupCodes.join("|"));
+   if(route==="MXF"){
+    const groupCodes=selectedRoutes.map(s=>"SENSIRA-FTXF-"+s!.indoor_capacity_class).sort();
+    return combinationRules.some(rule=>rule.outdoor_model_id===o.id&&rule.indoor_count===chosenProducts.length&&[...rule.indoor_group_codes].sort().join("|")===groupCodes.join("|"));
+   }
+   return selectedRoutes.every(s=>connect.some(row=>row.outdoor_model_id===o.id&&row.indoor_capacity_class===s!.indoor_capacity_class&&row.source_status==="verified"));
   });
- },[chosenProducts.map(p=>p.id).join("|"),outdoors,skuRoutes,combinationRules]);
+ },[chosenProducts.map(p=>p.id).join("|"),outdoors,skuRoutes,combinationRules,connect,route]);
  const roomComplete=!assignmentMode||initialSizing!.rooms.every(r=>Boolean(roomAssignments[r.id]));
  const addSelection=(id:string)=>setSelectedIds(ids=>[...ids,id]);
  const removeSelection=(index:number)=>setSelectedIds(ids=>ids.filter((_,i)=>i!==index));
