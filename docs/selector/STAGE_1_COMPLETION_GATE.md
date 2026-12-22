@@ -68,7 +68,7 @@ Read-only Supabase counts:
 
 MXF currently has 12 SKU routes, 12 connectability rows and 9 operational-confirmed combination rules. MXM has 69 SKU routes, 335 connectability rows and no approved full-combination rules. MWXM has 4 SKU routes and remains under review. Individual connectability is not full-combination approval.
 
-The route-separated test register identifies unresolved controls:
+Live route counts confirm: MXF 4 outdoor / 12 SKU routes / 12 connectability rows / 9 operational-confirmed combination rules; MXM 9 outdoor / 69 SKU routes / 335 connectability rows / 0 full-combination rules; MWXM 3 outdoor / 4 SKU routes / 0 connectability rows and route status under_review. The UI currently offers MXF and MXM only.\n\nThe route-separated test register identifies unresolved controls:
 - prevent cross-route fallback;
 - preserve exact per-model eligibility flags;
 - model FVXM's “A9 condensing units only” restriction explicitly;
@@ -86,7 +86,7 @@ There are 43 duplicate verification keys in the legacy TTQ Back Door. This is a 
 ## 3. Database, RPC and security trace
 
 ### 3.1 Migrations
-The live project reports 29 migrations from initial catalogue schema through selector, multi-split, compatibility identity, MXF combination rules and room-sizing capacity filter. The migration list has been captured in the audit record.
+The live project reports 29 migrations from initial catalogue schema through selector, multi-split, compatibility identity, MXF combination rules and room-sizing capacity filter. The migration list has been captured in the audit record. The migration history is present in Supabase; migration-file-to-live-object parity still needs a complete comparison.
 
 ### 3.2 Single-split RPC
 `public.get_release1_single_split_options(p_range text, p_capacity_kw numeric)` is:
@@ -101,7 +101,7 @@ Risks/gaps to document and test:
 - authenticated RLS policies on product models, relationships and attributes currently use `qual=true`, exposing all rows to authenticated users at table level; this conflicts with a simple assumption that all authenticated users see only verified/approved catalogue data.
 - the SECURITY DEFINER function has an explicit search_path and explicit source-status filters, which are positive controls; however its broad anon execute grant and data returned should be tested under anon and authenticated roles.
 - lateral attribute/identifier subqueries use `LIMIT 1` without deterministic ordering, so duplicate values/aliases could yield nondeterministic selection.
-- the RPC only includes Sensira and Comfora, and only Wall Mounted indoor / Outdoor Units categories. It is not a general single-split engine.
+- the RPC only includes Sensira and Comfora, and only Wall Mounted indoor / Outdoor Units categories. It is not a general single-split engine.\n- information_schema.role_table_grants reports broad table privileges for anon/authenticated on several catalogue tables, including INSERT/UPDATE/DELETE; RLS currently has no anon write policies on those tables, but the grants should be narrowed as a defence-in-depth task in a later approved migration. Do not change grants during Stage 1.
 - verify exact RLS and grants for every table used by catalogue, document and admin panels, not only selector tables.
 
 ### 3.3 Multi-split RLS
@@ -136,7 +136,7 @@ Observed code gaps:
 
 Package scripts include `typecheck` and `build` (`tsc -b && vite build`). No test runner is declared in package.json. Therefore, an executable functional regression suite is not currently established.
 
-The existing selector test register contains eight comparison scenarios. Only cached examples exist for some scenarios; several positive controls have not been recalculated in both legacy and current selector. The wider regression register contains 32 scenarios, but actual pass/fail evidence is not yet recorded.
+The existing selector test register contains eight comparison scenarios. Only cached examples exist for some scenarios; several positive controls have not been recalculated in both legacy and current selector. The wider regression register contains 32 scenarios, but actual pass/fail evidence is not yet recorded.\n\nA GitHub Actions run for commit `51555d645e5dab7e59142d50cbc919bd33d99e2b` completed successfully: Typecheck and production build both passed. This is build evidence only, not functional regression evidence. The audit documentation commit has no CI run because the workflow is configured for application changes, and no app code was changed in this audit.
 
 **Gate:** create executable tests for calculation validation, exact code matching, route isolation, single-split pairing, multi-split full combinations, TTQ workbook parity, role visibility, evidence status and product detail relationships. Run typecheck/build and record outputs. Do not deploy.
 
