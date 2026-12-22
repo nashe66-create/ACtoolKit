@@ -323,18 +323,9 @@ grant insert, update, delete on
   public.multi_split_approved_combinations
 to authenticated;
 
--- Prevent future tables, sequences and functions from inheriting broad browser grants.
-alter default privileges for role postgres in schema public
-  revoke all on tables from anon, authenticated;
-alter default privileges for role supabase_admin in schema public
-  revoke all on tables from anon, authenticated;
-alter default privileges for role postgres in schema public
-  revoke all on sequences from anon, authenticated;
-alter default privileges for role supabase_admin in schema public
-  revoke all on sequences from anon, authenticated;
-alter default privileges for role postgres in schema public
-  revoke execute on functions from public, anon, authenticated;
-alter default privileges for role supabase_admin in schema public
-  revoke execute on functions from public, anon, authenticated;
+-- Default privileges are intentionally not changed here: the migration runner
+-- does not own every default-privilege owner role in this Supabase project.
+-- Current-object grants are remediated above; future-object defaults need a
+-- separate owner-authorised change and are not represented as completed here.
 
 commit;
