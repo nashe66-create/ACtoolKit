@@ -1,23 +1,14 @@
 import {useMemo,useState} from "react";
-export type RoomSizingRecord={id:string;name:string;length:number;width:number;height:number;people:number;printers:number;computers:number;coffeeMachines:number;area:number;volume:number;emptyWatts:number;additionalWatts:number;totalWatts:number;capacityKw:number};
+import {calculateRoomSizing,type RoomSizingRecord,type RoomSizingInput} from "../lib/roomSizing";
 export type RoomSizingContext={systemKind:"Single-split"|"Multi-split";rooms:RoomSizingRecord[]};
-type RoomInput={id:string;name:string;length:string;width:string;height:string;people:string;printers:string;computers:string;coffeeMachines:string};
+type RoomInput=RoomSizingInput;
 type Props={onUseSizing?:(sizing:RoomSizingContext)=>void;initialSizing?:RoomSizingContext|null};
 const newRoom=(id:string):RoomInput=>({id,name:`Room ${id}`,length:"5",width:"5",height:"2.4",people:"0",printers:"0",computers:"0",coffeeMachines:"0"});
-function calculate(room:RoomInput):RoomSizingRecord|null{
- const length=Number(room.length),width=Number(room.width),height=Number(room.height);
- if(![length,width,height].every(v=>Number.isFinite(v)&&v>0))return null;
- const quantities=[room.people,room.printers,room.computers,room.coffeeMachines].map(Number);
- if(!quantities.every(v=>Number.isFinite(v)&&v>=0&&Number.isInteger(v)))return null;
- const [people,printers,computers,coffeeMachines]=quantities;
- const area=length*width,volume=area*height,emptyWatts=volume*40;
- const additionalWatts=people*150+printers*250+computers*200+coffeeMachines*500,totalWatts=emptyWatts+additionalWatts;
- return {id:room.id,name:room.name.trim()||"Unnamed room",length,width,height,people,printers,computers,coffeeMachines,area,volume,emptyWatts,additionalWatts,totalWatts,capacityKw:totalWatts/1000};
-}
+
 export default function RoomCalculator({onUseSizing,initialSizing}:Props){
  const [systemKind,setSystemKind]=useState<"Single-split"|"Multi-split">(initialSizing?.systemKind??"Single-split");
  const [rooms,setRooms]=useState<RoomInput[]>(()=>initialSizing?.rooms.map(r=>({id:r.id,name:r.name,length:String(r.length),width:String(r.width),height:String(r.height),people:String(r.people),printers:String(r.printers),computers:String(r.computers),coffeeMachines:String(r.coffeeMachines)}))??[newRoom("1")]);
- const results=useMemo(()=>rooms.map(calculate),[rooms]);
+ const results=useMemo(()=>rooms.map(calculateRoomSizing),[rooms]);
  const totalCapacity=results.reduce((sum,r)=>sum+(r?.capacityKw??0),0);
  const update=(id:string,key:keyof RoomInput,value:string)=>setRooms(current=>current.map(r=>r.id===id?{...r,[key]:value}:r));
  const addRoom=()=>setRooms(current=>[...current,newRoom(String(Math.max(0,...current.map(r=>Number(r.id)||0))+1))]);
