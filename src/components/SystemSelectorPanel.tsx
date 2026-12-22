@@ -67,7 +67,7 @@ export default function SystemSelectorPanel({db,products,onOpenProduct,initialSi
  const indoorCapacity=(p:Product)=>skuRoutes.find(s=>s.model_code.toUpperCase()===p.model_code.toUpperCase())?.nominal_cooling_capacity_kw??0;
  const capacityFit=(p:Product,required:number)=>indoorCapacity(p)>=required;
  const pendingSkuRoutes=skuRoutes.filter(s=>s.source_status!=="verified"&&s.source_status!=="approved");
- const styleOf=(p:Product)=>{const code=p.model_code.toUpperCase();if(/^(FTXJ|CTXA|FTXA|CTXM|FTXM|FTXP|FTXF)/.test(code))return "Wall mounted";if(/^(FCAG|FFA)/.test(code))return "Cassette";if(/^(FDXM|FBA)/.test(code))return "Ducted / concealed";if(/^FHA/.test(code))return "Ceiling suspended";if(/^(CVXM|FVXM)/.test(code))return "Floor standing";if(/^FNA/.test(code))return "Concealed floor standing";return "Other"};
+ const styleOf=(p:Product)=>{const code=p.model_code.toUpperCase();if(/^(FTXJ|CTXA|FTXA|CTXM|FTXM|FTXP|FTXF|FTXZ|FAA)/.test(code))return "Wall mounted";if(/^(FCAG|FCAHG|FFA)/.test(code))return "Cassette";if(/^(FDXM|FBA|FDA)/.test(code))return "Ducted / concealed";if(/^(FHA|FUA)/.test(code))return "Ceiling suspended";if(/^(CVXM|FVXM|FVA)/.test(code))return "Floor standing";if(/^FNA/.test(code))return "Concealed floor standing";return "Other"};
  const indoorStyles=useMemo(()=>Array.from(new Set(routeIndoor.map(styleOf))).sort(),[routeIndoor]);
  const visibleIndoor=useMemo(()=>routeIndoor.filter(p=>(indoorStyle==="All indoor styles"||styleOf(p)===indoorStyle)&&p.model_code.toLowerCase().includes(search.toLowerCase())),[routeIndoor,indoorStyle,search]);
  const assignmentMode=system==="Multi-split"&&Boolean(initialSizing?.rooms.length);
