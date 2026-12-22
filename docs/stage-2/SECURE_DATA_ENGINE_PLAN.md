@@ -148,3 +148,41 @@ UI checks are not a security boundary. Every caller must be tested under anon, o
 - Migration and rollback reviewed before production application.
 
 **Current status:** branch created; live baseline re-inspected; no schema or production changes applied. Next implementation step is to reproduce the current schema on a disposable database and implement/test the RLS and grant migration there.
+
+
+## 8. Default privileges and secondary exposure findings
+
+A further read-only check of `pg_default_acl` found broad default privileges for both object-creating roles `postgres` and `supabase_admin` in the public schema:
+- new tables default to broad anon/authenticated privileges including DML;
+- new sequences default to anon/authenticated read/write/usage;
+- new functions default to anon/authenticated EXECUTE.
+
+This means fixing current object grants alone would allow the same issue to reappear on future migrations. The migration design must also change default privileges for both object owners, then explicitly grant only the access required by each new API object. Function default privileges need particular care: new RPCs should not become public endpoints automatically.
+
+The `is_public_product_document(uuid)` function was inspected. It is SECURITY DEFINER, pinned to `search_path=public`, and returns true only when a document is linked to a verified/approved product model. That supports the current anonymous public-document policy, but it must remain part of the function security review.
+
+Additional unconditional authenticated SELECT policies identified:
+- `sbs_items` — no current application caller identified; restrict until its intended sales use is confirmed.
+- `product_media`, `documents`, `product_model_documents` — sales access should be restricted to accepted/current records attached to published product models.
+- `evidence_records`, `import_batches`, `import_rows`, `verification_records`, `document_versions`, `compatibility_rules`, `data_sources` — admin-only unless a verified public use case is established.
+
+Default-privilege SQL to include in the tested migration:
+
+```sql
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+  REVOKE ALL ON TABLES FROM anon, authenticated;
+ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public
+  REVOKE ALL ON TABLES FROM anon, authenticated;
+
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+  REVOKE ALL ON SEQUENCES FROM anon, authenticated;
+ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public
+  REVOKE ALL ON SEQUENCES FROM anon, authenticated;
+
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+  REVOKE EXECUTE ON FUNCTIONS FROM anon, authenticated;
+ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public
+  REVOKE EXECUTE ON FUNCTIONS FROM anon, authenticated;
+```
+
+These statements are not yet applied. Existing explicit grants on current functions and tables must be inventoried and retained only where required.
