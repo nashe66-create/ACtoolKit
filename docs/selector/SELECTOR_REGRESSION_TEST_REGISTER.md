@@ -56,7 +56,7 @@ A build passing does not mark functional tests as passed. No test may be marked 
 | ID | Area | Scenario | Expected result | Type | Status |
 |---|---|---|---|---|---|
 | ACR-001 | Room sizing | 5 m × 5 m × 2.4 m, no heat sources | 60 m³, 2,400 W, 2.40 kW | Unit | Not run |
-| ACR-002 | Room sizing | Add 2 people, 1 printer, 1 computer, 1 coffee machine to ACR-001 | Additional load 1,050 W; total 3,450 W; 3.45 kW | Unit | Not run |
+| ACR-002 | Room sizing | Add 2 people, 1 printer, 1 computer, 1 coffee machine to ACR-001 | Additional load 1,250 W; total 3,650 W; 3.65 kW | Unit | Not run |
 | ACR-003 | Validation | Missing/zero/negative dimension | No capacity result; actionable validation shown | Unit | Not run |
 | ACR-004 | Validation | Non-numeric or negative heat-source quantity | Input rejected; must not silently become zero | Unit | Not run |
 | ACR-005 | Precision | Capacity displayed to 2 decimal places | Internal numeric value remains unrounded for matching | Unit | Not run |
@@ -85,7 +85,7 @@ A build passing does not mark functional tests as passed. No test may be marked 
 | Fixture | Dimensions | Heat sources | Expected volume | Expected load |
 |---|---|---|---:|---:|
 | ACR-F01 | 5 × 5 × 2.4 m | None | 60 m³ | 2.40 kW |
-| ACR-F02 | 5 × 5 × 2.4 m | 2 people, 1 printer, 1 computer, 1 coffee machine | 60 m³ | 3.45 kW |
+| ACR-F02 | 5 × 5 × 2.4 m | 2 people, 1 printer, 1 computer, 1 coffee machine | 60 m³ | 3.65 kW |
 | ACR-F03 | 4 × 3 × 2.5 m | 1 person | 30 m³ | 1.35 kW |
 
 All additional scenarios remain **Not run** until automated or controlled manual execution produces evidence. Legacy parity tests must compare outputs against the workbook formulas and exact source rows, not screenshots alone.
