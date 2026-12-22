@@ -219,3 +219,57 @@ commit;
 -- * Review is_public_product_document(uuid) body before applying document policies.
 -- * Verify no other direct browser writes exist beyond the five tables above.
 -- * Run role matrix and UI caller tests on a disposable Supabase branch.
+
+
+-- 5) Admin-only data currently exposed to every authenticated account.
+drop policy if exists authenticated_read_sbs_items on public.sbs_items;
+create policy sbs_items_admin_read on public.sbs_items
+for select to authenticated using (
+  exists (select 1 from public.user_profiles up
+    where up.user_id = (select auth.uid()) and up.active = true
+      and up.role in ('product_admin','system_admin'))
+);
+
+-- Restrict compatibility identity membership and replacement rows to published products.
+-- Existing admin ALL policies remain in force.
+drop policy if exists "Public can read verified model compatibility memberships"
+on public.product_model_compatibility_members;
+create policy "Public can read verified model compatibility memberships"
+on public.product_model_compatibility_members for select to anon, authenticated
+using (
+  source_status in ('verified','approved')
+  and exists (
+    select 1 from public.product_models pm
+    where pm.id = product_model_id and pm.source_status in ('verified','approved')
+  )
+);
+
+drop policy if exists "Public can read verified model replacements"
+on public.product_model_replacements;
+create policy "Public can read verified model replacements"
+on public.product_model_replacements for select to anon, authenticated
+using (
+  source_status in ('verified','approved')
+  and exists (
+    select 1 from public.product_models old_pm
+    where old_pm.id = old_product_model_id and old_pm.source_status in ('verified','approved')
+  )
+  and exists (
+    select 1 from public.product_models new_pm
+    where new_pm.id = new_product_model_id and new_pm.source_status in ('verified','approved')
+  )
+);
+
+-- 6) Stop the same broad privileges being reintroduced by future objects.
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+  REVOKE ALL ON TABLES FROM anon, authenticated;
+ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public
+  REVOKE ALL ON TABLES FROM anon, authenticated;
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+  REVOKE ALL ON SEQUENCES FROM anon, authenticated;
+ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public
+  REVOKE ALL ON SEQUENCES FROM anon, authenticated;
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+  REVOKE EXECUTE ON FUNCTIONS FROM anon, authenticated;
+ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public
+  REVOKE EXECUTE ON FUNCTIONS FROM anon, authenticated;
