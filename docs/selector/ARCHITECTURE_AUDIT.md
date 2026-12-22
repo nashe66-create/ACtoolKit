@@ -360,3 +360,21 @@ Stage 1 is not signed off until:
 5. The 47 workbook conflicts and other anomalies have been triaged into resolved, accepted legacy-only, or blocked.
 6. Single-split exact pair rules are specified beyond the current Sensira/Comfora RPC.
 7. The regression register covers ACR input validation, every supported type, exact single-split pairing, multi-split complete combinations, no-match handling, accessories/technical outputs and evidence gating.
+
+
+## Extracted workbook conflict register — quantified review
+
+The supplied `ACtoolKit_Full_Workbook_Extraction_and_Audit.xlsx` contains 47 cross-source conflicts: 38 Daikin and 9 Midea. These are not all pairing conflicts; many concern technical attributes and required accessories.
+
+Examples visible in the conflict register:
+- Daikin FAA71B/RZAG71NV1 and FAA100B/RZAG100NV1: controller/alternate-control descriptions differ between Raw Data and the Daikin Wall Mounts sheet.
+- Midea cassette pairings: cable-size, remote-controller and Wi-Fi descriptions differ between Raw Data and the Midea Cassettes sheet.
+- Midea ceiling/floor pairings: remote-controller descriptions differ between Raw Data and the catalogue sheet.
+
+Required treatment:
+- Preserve both source values and their exact sheet/row provenance.
+- Resolve against the applicable current manufacturer technical document, not by choosing the newest-looking workbook cell.
+- Keep unresolved installation-critical attributes visibly blocked from quote-ready output.
+- Do not let a technical-attribute conflict automatically invalidate model identity; record the affected evidence scope separately (identity, pairing, accessory, electrical, installation or refrigerant).
+
+The extraction workbook also contains 92 workbook anomalies. These require triage before bulk import or migration; the candidate workbook remains a discovery/source index, not a verified master catalogue.
