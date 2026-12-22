@@ -151,3 +151,82 @@ The existing selector test register contains eight comparison scenarios. Only ca
 6. The selector behaviour specification and actual implementation gap list need final approval.
 
 No production schema/data changes or deployment are authorised by this audit. Stage 2 should begin only after these gates are closed or explicitly accepted as bounded exceptions by the product owner.
+
+
+---
+
+## 7. 22 December 2026 validation pass — measured results
+
+### 7.1 Candidate disposition completed as a safe sales-data decision
+
+All 289 rows in `Daikin_Named_Single_Split_Full_Evidence_Decisions_2026-12-21.xlsx` have now been assigned a disposition in the working Stage 1 validation register.
+
+- 246 rows marked **BLOCKED — manufacturer evidence absent** and **not selectable by sales**.
+- 15 rows marked **HOLD — historical evidence is insufficient for current SKU**.
+- 12 rows marked **CONDITIONAL — canonical full SKU normalisation required**.
+- 7 rows marked **BLOCKED — generation/pairing conflict**.
+- 9 rows marked **HOLD — partial manufacturer evidence / affected variant or route not selectable**.
+
+This is a final *disposition*, not a claim that 246 products have been manufacturer-verified. They remain candidates only and must not be promoted to the approved product catalogue. This is the correct safe outcome where the supplied evidence is insufficient.
+
+### 7.2 Multi-split matrix row-level source validation
+
+A direct row-by-row comparison was performed for all 1,177 rows in the extraction sheet `MultiSplit Matrix` against the original `Multi-Split Back Door` source sheet:
+
+- extraction columns C:H were compared with original source columns BD:BI at the exact source row recorded in column B;
+- **1,177 PASS; 0 mismatches**.
+
+This establishes that the 1,177 matrix records were transcribed faithfully from the supplied workbook. It does **not** independently establish manufacturer approval or prove that each record is quote-ready. That separate evidence status remains governed by the route and combination rules.
+
+### 7.3 TTQ 147-row key and output parity
+
+All 147 populated TTQ configuration rows were evaluated against the workbook's own lookup dictionaries and verification keys.
+
+- 147/147 generated keys match the stored verification string when the source value **Quad** is mapped to the calculator's existing **Double Twin** dropdown label and its existing `Qu` token.
+- 147/147 rows resolve to the expected first matching kit output (indoor, CU, refnet, refnet quantity, fascia and controller).
+- 92 distinct verification keys; 43 keys are duplicated.
+- 55 later duplicate rows have output differences from the first matching row. The workbook's default XLOOKUP returns the first match. This behaviour is preserved exactly; no deduplication, new key or additional validation is introduced.
+
+The Quad distinction is important: the Back Door data labels 37 rows as `Quad`, while the calculator's lookup dictionary calls the same selector choice `Double Twin` and encodes it as `Qu`. This is a naming/token mapping, not a new configuration rule.
+
+### 7.4 Live database role and RLS tests
+
+All 35 public tables reviewed have RLS enabled. FORCE ROW LEVEL SECURITY is false on the reviewed tables.
+
+Read-only role simulations returned:
+
+| Test | Result |
+|---|---|
+| `SET ROLE anon`: `product_models` by source status | 104 verified rows only — PASS |
+| `SET ROLE anon`: `get_release1_single_split_options('All', NULL)` | 13 rows returned — callable anonymously |
+| `SET ROLE authenticated`: `product_models` by source status | 104 verified, 23 under_review, 228 unverified — FAIL against the intended sales visibility rule |
+| Authenticated product relationship policy | `qual=true` — authenticated users can read all relationship rows at table level |
+| Multi-split combination rule policies | Two duplicate public SELECT policies and two duplicate admin ALL policies |
+
+The authenticated read policies on `product_models`, `product_relationships` and `product_attribute_values` use `qual=true`. Although `App.tsx` filters its initial catalogue query to verified/approved products, this is a client query filter and not a database security boundary. A direct authenticated table query can see the unverified and under-review rows.
+
+Broad anon/authenticated table grants were also found on many tables, including DML privileges. Most write paths have no permissive RLS write policy for anon, but least-privilege grants should still be corrected. No grants, policies, schema or production data were changed in this audit.
+
+### 7.5 Application caller trace
+
+Static caller inspection confirms:
+- `App.tsx` loads the sales catalogue with `source_status IN ('verified','approved')`;
+- `App.tsx` calls `get_release1_single_split_options` for single-split options;
+- `SystemSelectorPanel.tsx` queries platform routes, outdoor models, indoor SKU routes, connectability and combination rules directly;
+- `SystemSelectorPanel.tsx` filters route indoor products to verified/approved SKU routes and combination rules to operational-confirmed/manufacturer-approved;
+- admin visibility is also gated in the UI using `user_profiles.role`, but database policies must enforce the same boundary independently.
+
+A live signed-in ordinary-sales-user versus product-admin browser session test was not possible with the available audit credentials. The SQL role simulation proves the broad authenticated policy behaviour, but does not replace a test with real user JWTs.
+
+### 7.6 Current Stage 1 gate decision
+
+The workbook evidence tasks now have measured results:
+- candidate rows: all 289 have a safe disposition; 246 remain excluded pending evidence;
+- multi-split matrix source parity: 1,177/1,177;
+- TTQ key/output parity model: 147/147 with the existing Quad-to-Double-Twin token mapping and first-match behaviour.
+
+**Stage 1 remains NOT SIGNED OFF** for two explicit reasons:
+1. The authenticated RLS exposure is a confirmed security defect against the sales visibility requirement. It requires a controlled migration and role-specific integration tests in Stage 2; it must not be silently accepted.
+2. Full live application-caller testing with real sales/admin JWTs and end-to-end functional regression execution has not been performed. Existing build/typecheck evidence is not a substitute.
+
+No production data, schema, grants, RLS policies or deployment were changed during this validation pass. The working row-level evidence and validation register is retained as a separate workbook artifact in the conversation.
