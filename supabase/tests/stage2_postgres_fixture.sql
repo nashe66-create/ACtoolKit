@@ -107,7 +107,9 @@ on public.product_model_compatibility_members for select to anon, authenticated 
 create policy "Public can read verified model replacements"
 on public.product_model_replacements for select to anon, authenticated using (true);
 create policy "Admin manages approved combinations"
-on public.multi_split_approved_combinations for all to authenticated using (true) with check (true);
+on public.multi_split_approved_combinations for all to authenticated
+using (exists (select 1 from public.user_profiles up where up.user_id = auth.uid() and up.active = true and up.role in ('product_admin','system_admin')))
+with check (exists (select 1 from public.user_profiles up where up.user_id = auth.uid() and up.active = true and up.role in ('product_admin','system_admin')));
 
 -- Existing table grants mimic the broad browser grants being removed.
 grant select, insert, update, delete on all tables in schema public to anon, authenticated;
