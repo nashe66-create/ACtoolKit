@@ -71,6 +71,13 @@ Candidate row breakdown for linked Daikin pairings:
 
 The product-level candidate crosswalk is in the UUID register. Where multiple source rows disagree, the product pairing remains quarantined until the exact model and capacity are reconciled against the manufacturer pairing schedule.
 
+The separate 289-row named single-split evidence decision workbook has these outcomes:
+- 21 candidate variants have a manufacturer pairing schedule supporting the stated exact family/capacity combination (5 FTXF-F/RXF-F; 2 FTXF-F/RXF-D9; 5 FTXP-N/RXP-N9; 3 FTXA-CB/RXA-A8; 3 FTXM-A/RXM-A9 where listed; 3 FTXZ-N/RXZ-N).
+- 7 FTXF-J/RXF-J candidates are explicitly rejected as a direct pair; the cited Daikin schedule instead lists FTXF-F indoor with RXF-J outdoor for documented capacities.
+- The remaining 261 candidates are not approved: 137 finish/capacity combinations, 45 legacy pairings, 37 generation/route variants, 15 AB9/AS9/AW9 finish suffixes, 14 legacy aliases, 6 P-generation candidates, 6 other legacy unapproved candidates and 1 unverified row.
+
+These 21 supported candidate variants are not automatically the same as the legacy pair-product UUIDs in the live catalogue. The workbook records legacy selector codes separately (for example, an older E-generation code) and the candidate full SKU is a different generation. Until the candidate's full manufacturer SKU is normalised and explicitly linked to the correct product UUID, it remains a supported candidate variant—not a reason to mark a different legacy product UUID as verified.
+
 There are 13 existing verified `compatible_outdoor_unit` relationships. None involves a pairing-type product record; they are separate indoor-to-outdoor endpoint relationships. They must not be conflated with the 233 imported pairing candidates.
 
 ## 5. Selector route decisions
