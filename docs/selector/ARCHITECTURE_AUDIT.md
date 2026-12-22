@@ -378,3 +378,23 @@ Required treatment:
 - Do not let a technical-attribute conflict automatically invalidate model identity; record the affected evidence scope separately (identity, pairing, accessory, electrical, installation or refrigerant).
 
 The extraction workbook also contains 92 workbook anomalies. These require triage before bulk import or migration; the candidate workbook remains a discovery/source index, not a verified master catalogue.
+
+
+## Stage 1 deliverables added
+
+The following controlled-branch documents now hold the Stage 1 outputs:
+- `docs/selector/PRODUCT_TYPE_AND_EVIDENCE_MATRIX.md`: system-type and equipment-role coverage, minimum technical data, evidence-state rules, named Daikin decisions and multi-split readiness.
+- `docs/selector/SELECTOR_BEHAVIOUR_SPECIFICATION.md`: user journey and expected behaviour for room sizing, catalogue, single-split, multi-split, TTQ, technical data, review, errors and evidence gating.
+- `docs/selector/SELECTOR_REGRESSION_TEST_REGISTER.md`: baseline and additional ACR, legacy multi-split, technical-data, accessory and evidence scenarios.
+
+## Stage 1 completion assessment
+
+Stage 1 remains **in progress**. Architecture and expected behaviour are now documented, but source reconciliation and implementation-readiness checks remain open. In particular:
+1. The full legacy `Multi-Split Back Door` blocks need row-level partitioning by manufacturer/platform/range and comparison against the current database. A sample trace is not sufficient to promote the entire matrix.
+2. The 289-row Daikin named single-split decision workbook needs a row-level mapping to canonical live product records and exact pairing records. Its summary decisions are not a production import file.
+3. The 47 cross-source conflicts and 92 workbook anomalies need disposition records (resolved, legacy-only, or blocked), not just a count and examples.
+4. The full source workbook's remaining equipment sheets and TTQ configuration rules need final field/role review.
+5. Supabase RLS, relevant table constraints, RPC callers and migrations must be inspected before the Stage 2 data/configuration design is approved.
+6. Automated test tooling and fixtures need a concrete design aligned to the completed rule contract; the register is a test specification and has not been executed.
+
+No Stage 2 implementation, database migration, production data write, or deployment is authorised by this audit document. Stage 1 exits only when the above items have evidence-backed dispositions and the regression suite can be implemented without guessing.
