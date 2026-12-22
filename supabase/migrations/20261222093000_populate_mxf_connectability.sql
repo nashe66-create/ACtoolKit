@@ -6,8 +6,8 @@ select 'MXF',o.id,'FTXF-F',x.capacity_class,'connectable','verified','United Kin
 'https://www.daikin.co.uk/en_gb/products/product.table.html/FTXF-F---2MXF-B.html',
 'Daikin FTXF / MXF range and reconciled Multi-Split workbook',
 'Daikin_Multi_Split_Selector_Comparison_v2.xlsx; FTXF candidate combination rows',
-'Individual FTXF-to-MXF outdoor connectability evidenced by candidate configurations. Complete combination approval and capacity ratio remain separate checks.',
-jsonb_build_object('connectability_only',true,'complete_system_approval',false)
+jsonb_build_object('connectability_only',true,'complete_system_approval',false,'note','Individual FTXF-to-MXF outdoor connectability evidenced by candidate configurations; complete combination approval and capacity ratio remain separate checks.'),
+g.id
 from (values
  ('2MXF40B2V1B',25),('2MXF40B2V1B',35),
  ('2MXF50B2V1B',25),('2MXF50B2V1B',35),
