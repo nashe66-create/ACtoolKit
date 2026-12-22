@@ -33,7 +33,7 @@ const field:React.CSSProperties={display:"grid",gap:6,minWidth:190};
 const selectStyle:React.CSSProperties={padding:"11px 12px",border:"1px solid var(--border,#cbd5e1)",borderRadius:9,background:"var(--surface,#fff)",color:"inherit",width:"100%"};
 const muted:React.CSSProperties={color:"var(--muted,#64748b)",fontSize:13};
 export default function SystemSelectorPanel({db,products,onOpenProduct,initialSizing,onEditSizing}:Props){
- const [system,setSystem]=useState<"Single-split"|"Multi-split">(initialSizing?.systemKind??"Multi-split");
+ const [system,setSystem]=useState<"Single-split"|"Multi-split">(initialSizing?.systemKind??"Single-split");
  const [manufacturer,setManufacturer]=useState("Daikin");
  const [route,setRoute]=useState("MXM");
  const [step,setStep]=useState(1);
@@ -62,7 +62,7 @@ export default function SystemSelectorPanel({db,products,onOpenProduct,initialSi
   db.from("multi_split_combination_rules").select("outdoor_model_id,indoor_group_codes,indoor_count,rule_status,conditions").eq("route_code",route).in("rule_status",["operational_confirmed","manufacturer_approved"])
  ]).then(([o,c,s,r]:any[])=>{if(!live)return;if(o.error||c.error||s.error||r.error)setError(o.error?.message??c.error?.message??s.error?.message??r.error?.message??"Could not load route data.");setOutdoors(o.data??[]);setConnect(c.data??[]);setSkuRoutes(s.data??[]);setCombinationRules(r.data??[]);setLoading(false)});return()=>{live=false}},[db,system,route]);
  useEffect(()=>{if(!db||system!=="Single-split")return;let live=true;setLoading(true);db.rpc("get_release1_single_split_options",{p_range:initialSizing||singleRange==="All ranges"?"All":singleRange,p_capacity_kw:initialSizing?.rooms[0]?.capacityKw??null}).then(({data,error}:any)=>{if(!live)return;if(error)setError(error.message);else setSingleOptions((data??[]).filter((o:any)=>!initialSizing?.rooms[0]||Number(o.cooling_capacity_kw)>=initialSizing.rooms[0].capacityKw));setLoading(false)});return()=>{live=false}},[db,system,singleRange,initialSizing]);
- const indoorProducts=useMemo(()=>products.filter(p=>p.product_type==="indoor_unit"&&p.source_status==="verified"&&maker(p)===manufacturer),[products,manufacturer]);
+ const indoorProducts=useMemo(()=>products.filter(p=>p.product_type==="indoor_unit"&&(p.source_status==="verified"||p.source_status==="approved")&&maker(p)===manufacturer),[products,manufacturer]);
  const routeIndoor=useMemo(()=>{const eligible=new Set(skuRoutes.filter(s=>s.source_status==="verified"||s.source_status==="approved").map(s=>s.model_code.toUpperCase()));return indoorProducts.filter(p=>eligible.has(p.model_code.toUpperCase()));},[indoorProducts,skuRoutes]);
  const indoorCapacity=(p:Product)=>skuRoutes.find(s=>s.model_code.toUpperCase()===p.model_code.toUpperCase())?.nominal_cooling_capacity_kw??0;
  const capacityFit=(p:Product,required:number)=>indoorCapacity(p)>=required;
