@@ -77,10 +77,13 @@ export default function SystemSelectorPanel({db,products,onOpenProduct,initialSi
   if(chosenProducts.length===0)return [];
   const selectedRoutes=chosenProducts.map(p=>skuRoutes.find(s=>s.model_code.toUpperCase()===p.model_code.toUpperCase()&&(s.source_status==="verified"||s.source_status==="approved")));
   if(selectedRoutes.some(s=>!s))return [];
+  // The current exact group-code mapping is validated only for the MXF Sensira route.
+  // MXM has individual connectability evidence but no approved complete-combination key mapping;
+  // do not reuse the MXF key format or expose MXM outdoor candidates until that evidence exists.
+  if(route!=="MXF")return [];
   return outdoors.filter(o=>{
    if(chosenProducts.length>(o.port_count??o.max_indoor_units??0)||chosenProducts.length>(o.max_indoor_units??0))return false;
    // Individual connectability is not proof that a complete multi-split combination is approved.
-   // Only routes with a recorded operational/manufacturer combination rule may produce a selectable outdoor.
    const groupCodes=selectedRoutes.map(s=>"SENSIRA-FTXF-"+s!.indoor_capacity_class).sort();
    return combinationRules.some(rule=>
     rule.outdoor_model_id===o.id&&
