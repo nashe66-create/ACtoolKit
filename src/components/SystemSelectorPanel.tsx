@@ -7,7 +7,8 @@ type Props={db:any;products:Product[];onOpenProduct:(p:Product)=>void;initialSiz
 type Route={route_code:string;route_name:string;description:string;source_status:string;source_reference:string|null;conditions:any};
 type Outdoor={id:string;product_model_id:string;route_code:string;port_count:number|null;max_indoor_units:number|null;source_status:string;conditions:any;product_models:Product};
 type Connect={route_code:string;outdoor_model_id:string;indoor_model_family:string;indoor_capacity_class:number;indoor_compatibility_group_id:string|null;compatibility_status:string;source_status:string;conditions:any};
-type SkuRoute={route_code:string;model_code:string;indoor_model_family:string;indoor_capacity_class:number;nominal_cooling_capacity_kw:number;compatibility_group_id:string|null;source_status:string;source_reference:string;conditions:any};\ntype CombinationRule={outdoor_model_id:string;indoor_group_codes:string[];indoor_count:number;rule_status:string;conditions:any};
+type SkuRoute={route_code:string;model_code:string;indoor_model_family:string;indoor_capacity_class:number;nominal_cooling_capacity_kw:number;compatibility_group_id:string|null;source_status:string;source_reference:string;conditions:any};
+type CombinationRule={outdoor_model_id:string;indoor_group_codes:string[];indoor_count:number;rule_status:string;conditions:any};
 const maker=(p:Product)=>Array.isArray(p.manufacturers)?p.manufacturers[0]?.name??"":p.manufacturers?.name??"";
 const mxmFamily=(code:string):{family:string;size:number}|null=>{
  const c=code.toUpperCase().replace(/[^A-Z0-9]/g,"");
@@ -39,7 +40,8 @@ export default function SystemSelectorPanel({db,products,onOpenProduct,initialSi
  const [routes,setRoutes]=useState<Route[]>([]);
  const [outdoors,setOutdoors]=useState<Outdoor[]>([]);
  const [connect,setConnect]=useState<Connect[]>([]);
- const [skuRoutes,setSkuRoutes]=useState<SkuRoute[]>([]);\n const [combinationRules,setCombinationRules]=useState<CombinationRule[]>([]);
+ const [skuRoutes,setSkuRoutes]=useState<SkuRoute[]>([]);
+ const [combinationRules,setCombinationRules]=useState<CombinationRule[]>([]);
  const [selectedIds,setSelectedIds]=useState<string[]>([]);
  const [roomAssignments,setRoomAssignments]=useState<Record<string,string>>({});
  const [selectedOutdoor,setSelectedOutdoor]=useState("");
