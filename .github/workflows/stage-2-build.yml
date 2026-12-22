@@ -1,4 +1,4 @@
-name: Stage 2 build validation
+name: Stage 2 build and PostgreSQL security validation
 
 on:
   push:
@@ -20,3 +20,36 @@ jobs:
         run: npm install
       - name: Typecheck and build
         run: npm run build
+
+  postgres-security:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: actoolkit_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d actoolkit_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: actoolkit_test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Build Supabase-compatible test schema
+        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/stage2_postgres_fixture.sql
+      - name: Apply Stage 2 migration to disposable PostgreSQL
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261222145000_stage2_sales_rls.sql
+      - name: Run Stage 2 security contract
+        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/stage2_security_contract.sql
