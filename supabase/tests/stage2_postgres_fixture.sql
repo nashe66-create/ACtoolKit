@@ -85,6 +85,26 @@ as $$ select null::text, null::numeric, null::text, null::text, null::text,
  null::text, null::numeric, null::numeric, null::numeric, null::text, null::text, null::text
  where false $$;
 
+-- Match the live schema's RLS-enabled baseline.
+alter table public.product_models enable row level security;
+alter table public.product_relationships enable row level security;
+alter table public.product_attribute_values enable row level security;
+alter table public.product_identifiers enable row level security;
+alter table public.product_media enable row level security;
+alter table public.documents enable row level security;
+alter table public.product_model_documents enable row level security;
+alter table public.compatibility_rules enable row level security;
+alter table public.data_sources enable row level security;
+alter table public.document_versions enable row level security;
+alter table public.evidence_records enable row level security;
+alter table public.import_batches enable row level security;
+alter table public.import_rows enable row level security;
+alter table public.verification_records enable row level security;
+alter table public.sbs_items enable row level security;
+alter table public.product_model_compatibility_members enable row level security;
+alter table public.product_model_replacements enable row level security;
+alter table public.multi_split_approved_combinations enable row level security;
+
 -- Existing permissive policies that the migration is expected to replace.
 create policy authenticated_read_product_models on public.product_models for select to authenticated using (true);
 create policy authenticated_read_product_relationships on public.product_relationships for select to authenticated using (true);
