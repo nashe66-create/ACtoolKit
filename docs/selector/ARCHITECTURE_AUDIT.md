@@ -411,3 +411,25 @@ Two issues require explicit Stage 1 disposition before Stage 2:
 The multi-split combination, SKU route, compatibility, outdoor, platform and evidence tables have duplicate permissive SELECT policies for the same public status condition. This is not an approval bypass by itself because the duplicate predicates match, but it creates avoidable policy ambiguity and should be consolidated only after confirming all consumers and access intent.
 
 No policies were changed. This is a security finding, not a production fix.
+
+
+## RPC and schema contract review
+
+The live `get_release1_single_split_options(p_range text, p_capacity_kw numeric)` definition was read directly from PostgreSQL. It is a SQL `STABLE SECURITY DEFINER` function with a fixed `search_path` (`public, pg_temp`). It:
+- joins indoor and outdoor products through the same product family;
+- requires a confirmed `compatible_outdoor_unit` relationship with verified/approved source status;
+- restricts indoor category to `Wall Mounted` and outdoor category to `Outdoor Units`;
+- requires an indoor nominal cooling-capacity attribute;
+- filters to Sensira and Comfora only;
+- applies `cool.value_number >= p_capacity_kw`.
+
+This confirms the RPC's current scope is intentionally narrow and explains why the frontend cannot enable other named ranges or system types simply by changing the range dropdown. The Stage 2 replacement must retain the verified exact-pair requirement while removing the hardcoded family/type ceiling through explicit structured data and evidence-backed rules.
+
+Schema constraints inspected:
+- `product_models` has unique manufacturer + model_code, category/family/manufacturer foreign keys, and lifecycle/source-status checks.
+- `product_relationships` has source/target product foreign keys and status checks; its relationship direction is currently significant to the single-split RPC (indoor is source, outdoor is target).
+- Multi-split route, outdoor, SKU, connectability and combination tables have foreign keys and status/count checks.
+- Combination uniqueness is scoped by route, outdoor and indoor-group-code array.
+- SKU route primary key is route_code + model_code; outdoor product_model_id is unique in the outdoor mapping table.
+
+Stage 2 design must not assume bidirectional relationship semantics from the current single-split function, must preserve existing primary/unique keys, and must inspect migration history and all callers before altering constraints or replacing the RPC.
