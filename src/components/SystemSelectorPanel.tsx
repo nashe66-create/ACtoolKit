@@ -6,8 +6,8 @@ type RoomSizingContext={systemKind:"Single-split"|"Multi-split";rooms:RoomSizing
 type Props={db:any;products:Product[];onOpenProduct:(p:Product)=>void;initialSizing?:RoomSizingContext|null;onEditSizing?:()=>void};
 type Route={route_code:string;route_name:string;description:string;source_status:string;source_reference:string|null;conditions:any};
 type Outdoor={id:string;product_model_id:string;route_code:string;port_count:number|null;max_indoor_units:number|null;source_status:string;conditions:any;product_models:Product};
-type Connect={route_code:string;outdoor_model_id:string;indoor_model_family:string;indoor_capacity_class:number;compatibility_status:string;source_status:string;conditions:any};
-type SkuRoute={route_code:string;model_code:string;indoor_model_family:string;indoor_capacity_class:number;nominal_cooling_capacity_kw:number;source_status:string;source_reference:string;conditions:any};
+type Connect={route_code:string;outdoor_model_id:string;indoor_model_family:string;indoor_capacity_class:number;indoor_compatibility_group_id:string|null;compatibility_status:string;source_status:string;conditions:any};
+type SkuRoute={route_code:string;model_code:string;indoor_model_family:string;indoor_capacity_class:number;nominal_cooling_capacity_kw:number;compatibility_group_id:string|null;source_status:string;source_reference:string;conditions:any};
 const maker=(p:Product)=>Array.isArray(p.manufacturers)?p.manufacturers[0]?.name??"":p.manufacturers?.name??"";
 const mxmFamily=(code:string):{family:string;size:number}|null=>{
  const c=code.toUpperCase().replace(/[^A-Z0-9]/g,"");
@@ -55,8 +55,8 @@ export default function SystemSelectorPanel({db,products,onOpenProduct,initialSi
  useEffect(()=>{if(!db)return;let live=true;db.from("multi_split_platform_routes").select("route_code,route_name,description,source_status,source_reference,conditions").then(({data,error}:any)=>{if(!live)return;if(error)setError(error.message);else setRoutes((data??[]).filter((r:Route)=>r.route_code==="MXM"||r.route_code==="MXF"))});return()=>{live=false}},[db]);
  useEffect(()=>{if(!db||system!=="Multi-split")return;let live=true;setLoading(true);setError("");Promise.all([
   db.from("multi_split_outdoor_models").select("id,product_model_id,route_code,port_count,max_indoor_units,source_status,conditions,product_models!inner(id,model_code,model_name,product_type,source_status,manufacturers(name))").eq("route_code",route).in("source_status",["verified","approved"]),
-  db.from("multi_split_indoor_outdoor_compatibility").select("route_code,outdoor_model_id,indoor_model_family,indoor_capacity_class,compatibility_status,source_status,conditions").eq("route_code",route).in("source_status",["verified","approved"]),
-  db.from("multi_split_indoor_sku_routes").select("route_code,model_code,indoor_model_family,indoor_capacity_class,nominal_cooling_capacity_kw,source_status,source_reference,conditions").eq("route_code",route)
+  db.from("multi_split_indoor_outdoor_compatibility").select("route_code,outdoor_model_id,indoor_model_family,indoor_capacity_class,indoor_compatibility_group_id,compatibility_status,source_status,conditions").eq("route_code",route).in("source_status",["verified","approved"]),
+  db.from("multi_split_indoor_sku_routes").select("route_code,model_code,indoor_model_family,indoor_capacity_class,nominal_cooling_capacity_kw,compatibility_group_id,source_status,source_reference,conditions").eq("route_code",route)
  ]).then(([o,c,s]:any[])=>{if(!live)return;if(o.error||c.error||s.error)setError(o.error?.message??c.error?.message??s.error?.message??"Could not load route data.");setOutdoors(o.data??[]);setConnect(c.data??[]);setSkuRoutes(s.data??[]);setLoading(false)});return()=>{live=false}},[db,system,route]);
  useEffect(()=>{if(!db||system!=="Single-split")return;let live=true;setLoading(true);db.rpc("get_release1_single_split_options",{p_range:singleRange,p_capacity_kw:null}).then(({data,error}:any)=>{if(!live)return;if(error)setError(error.message);else setSingleOptions(data??[]);setLoading(false)});return()=>{live=false}},[db,system,singleRange]);
  const indoorProducts=useMemo(()=>products.filter(p=>p.product_type==="indoor_unit"&&p.source_status==="verified"&&maker(p)===manufacturer),[products,manufacturer]);
@@ -69,11 +69,15 @@ export default function SystemSelectorPanel({db,products,onOpenProduct,initialSi
  const chosenIds=assignmentMode?initialSizing!.rooms.map(r=>roomAssignments[r.id]??"").filter(Boolean):selectedIds;
  const chosenProducts=chosenIds.map(id=>products.find(p=>p.id===id)).filter(Boolean) as Product[];
  const exactMatches=useMemo(()=>{
-  if(route!=="MXM"||chosenProducts.length===0||connect.length!==343)return [];
-  const perIndoor=chosenProducts.map(p=>{const x=mxmFamily(p.model_code);if(!x)return new Set<string>();return new Set(connect.filter(c=>c.indoor_model_family===x.family&&Number(c.indoor_capacity_class)===x.size&&c.compatibility_status==="connectable").map(c=>c.outdoor_model_id));});
+  if(chosenProducts.length===0)return [];
+  const perIndoor=chosenProducts.map(p=>{
+   const sku=skuRoutes.find(s=>s.model_code.toUpperCase()===p.model_code.toUpperCase()&&(s.source_status==="verified"||s.source_status==="approved"));
+   if(!sku?.compatibility_group_id)return new Set<string>();
+   return new Set(connect.filter(c=>c.indoor_compatibility_group_id===sku.compatibility_group_id&&c.compatibility_status==="connectable"&&(c.source_status==="verified"||c.source_status==="approved")).map(c=>c.outdoor_model_id));
+  });
   if(perIndoor.some(s=>s.size===0))return [];
   return outdoors.filter(o=>perIndoor.every(s=>s.has(o.id))&&chosenProducts.length<=(o.port_count??o.max_indoor_units??0)&&chosenProducts.length<=(o.max_indoor_units??0));
- },[route,chosenProducts.map(p=>p.id).join("|"),connect,outdoors]);
+ },[route,chosenProducts.map(p=>p.id).join("|"),connect,outdoors,skuRoutes]);
  const roomComplete=!assignmentMode||initialSizing!.rooms.every(r=>Boolean(roomAssignments[r.id]));
  const addSelection=(id:string)=>setSelectedIds(ids=>[...ids,id]);
  const removeSelection=(index:number)=>setSelectedIds(ids=>ids.filter((_,i)=>i!==index));
