@@ -118,3 +118,57 @@ Run automated unit/integration tests plus the manual register, build/typecheck, 
 - No multi-split route may be treated as fully approved solely because individual indoor/outdoor connectability exists.
 - No production deployment before regression results and release evidence are recorded.
 - Any migration must be reviewed for existing data, RLS, RPC callers and rollback implications.
+
+
+## ACR Bible / legacy selector logic — source-of-truth review
+
+### Source identification finding
+
+The uploaded file named **The ACR Bible.xlsx** contains only two worksheets: `Home Page` and `Patch Notes Archive`. Its Home Page is a financial dashboard and the archive records product/selector changes; it does not contain the room cooling-load formula or the full equipment selection tables.
+
+The operational calculation and product-selection logic is in the uploaded **AC Quick Selector.xlsx** (28 worksheets). Until the owner supplies a different ACR Bible file/version, this workbook is the legacy operational reference for the selector logic. This distinction is recorded to avoid attributing rules to a workbook that does not contain them.
+
+### Room cooling-load calculation found in AC Quick Selector
+
+The `Quick Calc` worksheet calculates:
+- Room volume = length × width × height (metres).
+- Base cooling load = room volume × 40 watts per cubic metre.
+- Additional heat load is added for the listed heat sources:
+  - People (maximum): quantity × 150 W.
+  - Printer: quantity × 250 W.
+  - Computer: quantity × 200 W.
+  - Coffee machine: quantity × 500 W.
+- Total displayed required cooling capacity = (base cooling load + additional heat load) ÷ 1,000, expressed in kW.
+
+The worksheet itself describes this as a **basic calculator giving rough guidance** and places responsibility on the on-site engineer to determine sufficient room capacity. This caveat must remain visible in the digital product; the output is an estimate, not a design certification.
+
+### Product selection logic and important distinctions
+
+The legacy workbook separates the room-load estimate from equipment tables and configuration-specific selectors:
+- `Daikin Wall Mounts`, `Daikin Cassettes`, `Daikin Ducted`, `Daikin Ceiling & Floor` and related range sheets hold equipment and technical details.
+- The single-split source data includes exact indoor/outdoor code pairings and technical fields such as nominal kW, controls, pipe sizes, maximum pipe run, fuse/cable and refrigerant pre-charge/additional charge.
+- The legacy multi-split selector uses indoor SKU selections, maps them to platform-specific routing identifiers, builds a combination string, sums connected indoor capacity, then looks up compatible outdoor candidates and displays connection ports, outdoor capacity and a correction ratio.
+- The legacy multi-split workbook includes both Eco and other platform-specific selection areas. The current app must not silently collapse these distinct platform rules into a single generic compatibility check.
+
+The legacy workbook contains historical model codes and data that are not automatically current manufacturer-approved evidence. Preserve its selection intent and operational fields, but reconcile each exact model and pairing against current manufacturer documentation before enabling a recommendation.
+
+### Architecture consequences
+
+1. Keep the ACR room-load method as a separately versioned calculation rule. Do not replace the 40 W/m³ base factor or heat-source allowances with an invented alternative during the refactor.
+2. Return the calculated load, its component breakdown, the rule/version used and the engineering caveat to the UI.
+3. Keep the calculated room load separate from equipment nominal capacity and separate again from manufacturer-approved compatibility.
+4. Make the capacity-selection policy explicit and testable. The legacy single-split equipment sheets list exact pairings and nominal capacities; the legacy multi-split logic uses total connected indoor capacity, outdoor capacity and a correction ratio. These are not interchangeable.
+5. Retain legacy technical outputs (controls/accessories, pipe limits/sizes, electrical requirements, pre-charge and additional charge) as structured product/configuration data rather than burying them in display text.
+6. Treat legacy workbook entries as candidate/source evidence, not automatic approval. Conflicts between historic workbook entries, current product catalogue data and manufacturer evidence must be flagged for review.
+
+### Stage 1 source coverage and remaining evidence work
+
+Inspected directly:
+- `The ACR Bible.xlsx`: worksheet inventory and patch-note archive.
+- `AC Quick Selector.xlsx`: `Quick Calc`, `Quick Calc LP`, `Raw Data`, `NEW Daikin Multi Split Selector`, `Daikin Wall Mounts`, `Daikin Cassettes`, `Daikin Ducted`, `Daikin Ceiling & Floor`.
+
+Still required before Stage 1 can be signed off:
+- Trace all input validation lists and formulas in `Quick Calc` / `Quick Calc LP`, including the precise single-split capacity-match policy and how the calculator hands off to product selection.
+- Trace the complete multi-split back-door lookup tables, array formulas, combination strings, platform distinctions and correction-ratio rules, then compare these with the extracted workbook and live Supabase rows.
+- Reconcile all supported product types and their technical fields, not only the sample sheets inspected above.
+- Confirm whether the user intended a different, more detailed ACR Bible workbook/version. The currently uploaded file is not that detailed calculation reference.
