@@ -192,7 +192,7 @@ These statements are not yet applied. Existing explicit grants on current functi
 
 All work below is on `feat/stage-2-secure-data-engine`; no additional GitHub branch was created for this continuation.
 
-- Added `supabase/migrations/20261222090000_stage2_sales_rls.sql` with role-aware product visibility, admin-only internal review reads, published-parent checks for identifiers/media/documents, membership/replacement scoping, least-privilege browser write grants, and default-privilege revocation.
+- Added `supabase/migrations/20261222145000_stage2_sales_rls.sql` with role-aware product visibility, admin-only internal review reads, published-parent checks for identifiers/media/documents, membership/replacement scoping, least-privilege browser write grants, and default-privilege revocation.
 - Corrected the room calculator to reject invalid, negative, fractional or non-numeric heat-source quantities rather than silently treating invalid input as zero.
 - Corrected the multi-split selector so outdoor candidates require a complete combination rule. Individual MXM connectability is no longer treated as complete configuration approval; MXM remains blocked until complete-combination evidence is loaded.
 - Added `.github/workflows/stage-2-build.yml` to run the TypeScript/Vite build on pushes to this branch and pull requests to main.
@@ -229,3 +229,13 @@ A repository-wide source-file inventory identified one additional browser-side a
 The migration's default function privileges now also revoke EXECUTE from `PUBLIC`, as well as anon/authenticated, for future functions created by the two inspected owner roles. Existing public-schema function grants remain separately inventoried and are not silently revoked.
 
 **Outstanding:** local/disposable database execution of the migration, post-migration role tests, and review of current sequence grants and existing RPC execution remain required before production application.
+
+
+## 12. Migration integrity and database contract tests — 22 December 2026
+
+- Corrected a migration-version collision: the original Stage 2 filename shared version `20261222090000` with the existing Daikin compatibility identity population migration. The Stage 2 migration now has unique version `20261222145000`.
+- Added `supabase/tests/stage2_security_contract.sql`. It checks effective authenticated admin-panel DML grants, absence of anonymous DML, RLS enabled on protected tables, removal of direct authenticated product-model writes, role-aware product-model policy presence, the multi-split admin policy, and published-evidence filters in the SECURITY DEFINER single-split RPC.
+- The migration now replaces the single-split RPC with explicit `verified/approved` filters for product attribute values and selector-code identifiers, because SECURITY DEFINER functions do not inherit caller RLS filtering.
+- Confirmed current broad authenticated SELECT policies also exist on `attribute_definitions`, `manufacturers`, `product_categories`, and `product_families`. These are reference/catalogue metadata used for product navigation, not review/import/evidence internals, and remain readable. The remaining broad policies on protected product/evidence tables are addressed by the Stage 2 migration.
+
+**Execution limitation:** this session has no Docker, Supabase CLI, or local PostgreSQL executable, and the user has ruled out creating another Supabase branch. The SQL contract test is committed but has not been executed. Applying the migration to the live project as a substitute would be unsafe and is not being done.
