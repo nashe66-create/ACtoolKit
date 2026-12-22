@@ -49,7 +49,7 @@ The extraction workbook contains:
 - 1,177 multi-split matrix rows;
 - 92 multi-split indoor rows;
 - 28 multi-split outdoor rows;
-- 148 TTQ configuration rows (including the header in the extraction count).
+- 147 populated TTQ configuration rows plus the header (148 worksheet rows in the extraction sheet).
 
 The legacy multi-split workbook is not one flat matrix: it includes separate indoor eligibility, outdoor capacity/port, platform, Standard/Eco and combination lookup blocks. Route and model identity must be preserved.
 
@@ -79,7 +79,7 @@ Live route counts confirm: MXF 4 outdoor / 12 SKU routes / 12 connectability row
 ### 2.3 TTQ parity
 The TTQ calculator uses concatenated verification strings and XLOOKUP first-match behaviour. It returns indoor, CU, refnet, refnet quantity, fascia and controller outputs. User decision is to preserve workbook logic exactly, including duplicate-key first-match behaviour. No additional checks or inferred approvals may be introduced.
 
-There are 43 duplicate verification keys in the legacy TTQ Back Door. This is a parity limitation to preserve and document, not an invitation to redesign the lookup.
+There are 147 populated TTQ Back Door records, 92 distinct verification keys and 43 duplicate verification keys (55 excess rows across those duplicated keys). This is a parity limitation to preserve and document, not an invitation to redesign the lookup.
 
 **Gate:** complete row-level parity checks for all 1,177 matrix rows and all 148 TTQ configurations; demonstrate expected output for each supported input and ensure no route contamination. Existing comparison register contains eight scenarios, but several are not yet recalculated in both legacy and current selector.
 
