@@ -89,3 +89,33 @@ A build passing does not mark functional tests as passed. No test may be marked 
 | ACR-F03 | 4 × 3 × 2.5 m | 1 person | 30 m³ | 1.35 kW |
 
 All additional scenarios remain **Not run** until automated or controlled manual execution produces evidence. Legacy parity tests must compare outputs against the workbook formulas and exact source rows, not screenshots alone.
+
+
+## Stage 1 source and database execution record — 22 December 2026
+
+These are audit-level data and database tests. They do not count as browser/UI integration tests.
+
+| Test ID | Test performed | Result | Evidence / limitation |
+|---|---|---|---|
+| SRC-MS-001 | Compare all 1,177 extracted multi-split matrix rows with original source rows, columns BD:BI | PASS — 1,177/1,177 exact matches; zero mismatches | Original `AC_Quick_Selector_Controlled_Master_v1.xlsx`, Multi-Split Back Door. Validates extraction fidelity only, not manufacturer approval. |
+| SRC-TTQ-001 | Rebuild verification key for every populated TTQ row using workbook dictionaries | PASS — 147/147 | Quad source label maps to the existing calculator dropdown label Double Twin and token `Qu`; no new token/rule. |
+| SRC-TTQ-002 | Resolve all 147 source rows through first-match key behaviour and compare expected kit outputs | PASS — 147/147 against first matching row | 92 distinct keys, 43 duplicate keys; 55 later rows have different outputs but are shadowed by first-match XLOOKUP. Preserve this behaviour. |
+| DB-SEC-001 | Anonymous role SELECT on product_models | PASS — 104 verified rows only | Read-only `SET ROLE anon` test. |
+| DB-SEC-002 | Anonymous role call to get_release1_single_split_options('All', NULL) | PASS — 13 rows returned | Confirms public RPC callable; returned data requires public-surface review. |
+| DB-SEC-003 | Ordinary authenticated role context on product_models | FAIL — 355 rows visible, including 228 unverified and 23 under_review | Authenticated SELECT policy uses `qual=true`; violates sales visibility requirement at database layer. |
+| DB-SEC-004 | Ordinary authenticated role context on product_model_candidates / candidate_review_events | PASS — zero rows visible | Role context had no active admin profile. |
+| DB-SEC-005 | Active product_admin role context on product_model_candidates | PASS — 709 rows visible | Rolled-back transaction using active product_admin profile; no writes performed. |
+| DB-SEC-006 | Table RLS coverage and grants inventory | FINDING — RLS enabled on 35/35 reviewed tables; broad anon/authenticated DML grants found | Most tables have SELECT-only policies; broad grants should be reduced in a later controlled migration. |
+| APP-CALL-001 | Static inventory of Supabase calls in App, selector and admin panels | PASS — caller list captured | Static inspection only; does not replace real browser/session integration test. |
+
+### Remaining application regression execution
+
+The existing 32+ scenario register is retained. The following remain **Not run** because the current repository has no functional test runner and the audit session has no authenticated browser test identities:
+- end-to-end room sizing to selector handoff;
+- single-split UI result comparison against exact pairing records;
+- MXF/MXM/MWXM route interaction and full combination hard stops;
+- TTQ calculator UI interaction in the running application;
+- ordinary sales user versus product-admin browser session and admin write flows;
+- product detail relationship ordering and accessory display.
+
+A previous CI run passed TypeScript typecheck and production build. It is build evidence only. Do not mark UI or integration scenarios passed on that basis.
