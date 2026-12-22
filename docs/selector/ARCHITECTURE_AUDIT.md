@@ -238,3 +238,125 @@ The workbook's formula logic tells us how the legacy selector worked; it does no
 - If the combination lookup yields no approved match, do not quote/recommend; explain that technical review is required.
 - Expose outdoor capacity, connection-port count and correction ratio in the result, with the underlying rule/evidence reference.
 - Retain pipe and installation fields from the indoor/outdoor product records, but do not infer a combined installation allowance where manufacturer evidence has not defined one.
+
+
+## Detailed legacy workbook trace — second pass (22 December 2026)
+
+### 1. Workbook inventory and scope
+
+The operational workbook `AC Quick Selector.xlsx` has 28 worksheets. The detailed equipment catalogue is split by manufacturer and indoor system type, while multi-split matching is held in dedicated selector/back-door sheets. This confirms that the user-facing catalogue should be organised by system type, with equipment role (indoor/outdoor) selected within that type; the legacy workbook itself is not organised as one flat indoor/outdoor catalogue.
+
+Sheets inspected in this pass:
+- `Quick Calc`
+- `NEW Daikin Multi Split Selector`
+- `Multi-Split Back Door`
+- `Daikin Wall Mounts`
+- `Daikin Cassettes`
+- `Daikin Ducted`
+- `Daikin Ceiling & Floor`
+- `Daikin Multi-Split`
+- `Midea Wall Mounts`
+- `Midea Cassettes`
+- `Midea Ducted`
+- `Midea Ceiling & Floor`
+
+### 2. ACR calculation exact behaviour
+
+The `Quick Calc` formulas are:
+- Floor area: length × width.
+- Room volume: length × width × height.
+- Empty-room watts: room volume × 40.
+- Additional watts: sum of each entered quantity multiplied by its fixed allowance.
+- Displayed cooling capacity: (empty-room watts + additional watts) ÷ 1,000.
+
+The fixed allowances are 150 W/person, 250 W/printer, 200 W/computer and 500 W/coffee machine. The source displays the result as a kW value; it does not apply a capacity rounding increment or select a model in this worksheet. The note describes it as rough guidance and requires on-site engineer judgement.
+
+Digital implementation requirements:
+- Keep unrounded numeric load for matching and retain two-decimal display as presentation only.
+- Reject missing, zero or negative dimensions; reject invalid/non-numeric quantities and negative quantities rather than silently turning malformed entries into zero.
+- Keep single-split scope to the one served room. Multi-split keeps each room separately and may show a combined load as context only.
+- The load result is not a manufacturer capacity rating, diversity allowance or compatibility approval.
+- The current app's `Math.max(0, Number(value) || 0)` silently converts invalid heat-source entries to zero. This is a behaviour gap to fix with explicit validation.
+- The current app initialises RoomCalculator to Single-split by default, while SystemSelectorPanel initialises to Multi-split by default when no sizing context is supplied. This state mismatch needs one shared initial system choice.
+
+### 3. Legacy multi-split lookup architecture
+
+The `NEW Daikin Multi Split Selector` has five indoor-unit input slots. For each selected indoor:
+1. Look up the indoor model code and its nominal kW in the back-door tables.
+2. Look up a numeric model/capacity group code.
+3. Build a concatenated combination key from the selected indoor group codes.
+4. Count selected indoor units and sum their nominal kW.
+5. Match the combination key against the compatible condensing-unit table.
+6. Return outdoor model, connection ports and outdoor nominal kW.
+7. Calculate correction ratio as total selected indoor nominal kW divided by outdoor nominal kW.
+
+The visible worksheet explicitly instructs users not to quote if any unit shows as “Not Compatible” and to contact AC-Tech when no condensing-unit match is returned.
+
+The `Multi-Split Back Door` is a large, multi-block lookup store, not one simple matrix. Its columns include:
+- Indoor exact model, multi-split eligibility, nominal kW, liquid and gas pipe sizes.
+- Outdoor exact model, outdoor nominal kW, allowed number of units and generated combination strings.
+- Manufacturer/product range/model metadata for mixed source records.
+- Standard and Eco indoor model tables with model code, type, nominal kW and numeric group identifier.
+- Outdoor model/port/capacity lookup.
+- A second combination lookup block with up to five match slots and a final check field.
+
+The back-door sheet spans 1,203 rows and 62 columns. The current digital implementation must not treat all rows as a flat list or assume every row is a current verified Daikin rule. The source has multiple manufacturer and platform blocks, including Daikin and Midea, Standard and Eco. The digital migration must preserve block provenance and the applicable platform/range scope.
+
+### 4. Legacy multi-split rules versus current app
+
+Legacy workbook:
+- Supports up to five indoor slots in the newer Daikin selector.
+- Uses exact indoor model codes and a generated group-code combination key.
+- Uses an explicit complete-combination lookup before presenting an outdoor match.
+- Displays ports, outdoor kW and a correction ratio.
+- Contains explicit no-match / do-not-quote guidance.
+
+Current app:
+- Uses route-specific outdoor models, indoor SKU routes and indoor/outdoor compatibility records.
+- MXF checks a complete combination rule.
+- MXM currently checks each selected indoor's individual connectability to the outdoor, not an approved full combination rule.
+- UI currently describes that distinction with a warning, but this still must be a blocked/non-recommendable outcome for quote-ready configuration.
+- The current app's MXF combination key is assembled from `SENSIRA-FTXF-` plus capacity class; this must be reconciled against the workbook's legacy group codes and current evidence, not assumed equivalent.
+- The legacy workbook's correction ratio is a diagnostic output. No universal allowed ratio threshold was established from the inspected formula. Do not invent a pass/fail threshold; source the exact platform-specific manufacturer rule before implementing one.
+
+### 5. Catalogue type matrix — legacy coverage found
+
+| Manufacturer | Legacy sheet / type | Equipment role and fields captured |
+|---|---|---|
+| Daikin | Wall Mounts | Indoor/outdoor exact codes, controller, Wi-Fi/options, list price, max pipe run, liquid/gas pipe sizes, fuse, cable, pre-charge and additional g/m |
+| Daikin | Cassettes | Indoor/outdoor/panel/controller codes, controls, price, pipe sizes/runs, fuse/cable, pre-charge and additional g/m |
+| Daikin | Ducted | Indoor/outdoor and controller/accessory codes, pipe sizes/runs, fuse/cable, pre-charge and additional g/m |
+| Daikin | Ceiling & Floor | Cased floor, ceiling suspended and related types; codes, controls, pipe/electrical and refrigerant fields; some rows explicitly state multi-split-only outdoor or no separate outdoor |
+| Daikin | Multi-Split | Indoor model selection against multi-split outdoor configuration |
+| Midea | Wall Mounts | Indoor/outdoor codes, controls, pipe sizes/runs, fuse/cable, pre-charge and additional g/m |
+| Midea | Cassettes | Indoor/outdoor/panel/control codes and installation/electrical/refrigerant fields |
+| Midea | Ducted | Indoor/outdoor, control, installation/electrical/refrigerant fields and installation orientation notes |
+| Midea | Ceiling & Floor | Indoor/outdoor, control, installation/electrical/refrigerant fields |
+
+This table is a legacy workbook coverage map, not a claim that every listed range or model is currently approved for sale/configuration. Each row needs exact model identity and pairing evidence before the configuration engine can recommend it.
+
+### 6. Product detail and configuration data contract
+
+The digital model should preserve these separate concepts:
+- `system_type`: wall mount, cassette, compact cassette, ducted, high-static duct, ceiling suspended, floor standing, ceiling & floor, multi-split, ventilation, etc.
+- `equipment_role`: indoor, outdoor, panel, controller, accessory, complete pairing/system.
+- `manufacturer` and `range`.
+- `exact_model_code` and any documented aliases/replacements with effective dates.
+- `nominal_cooling_capacity_kw` and heating capacity where evidenced.
+- `compatibility_scope`: exact pair, individual multi-split connectability, complete multi-split combination, accessory/control compatibility.
+- `evidence_status`, source document, revision/date, page/table/row reference, and reviewer.
+- Technical attributes: power supply/phase, pipe sizes, maximum pipe length, max elevation where evidenced, fuse, cable, pre-charge length, additional refrigerant charge, controls, panels and required accessories.
+- Installation constraints such as horizontal/vertical-only and special controller/accessory requirements.
+
+Do not derive equipment role or system type permanently from a model-code prefix when source data can state it explicitly. Prefix parsing may assist candidate ingestion only.
+
+### 7. Stage 1 exit blockers
+
+Stage 1 is not signed off until:
+1. Every supported product type has an explicit role/type and minimum required data definition.
+2. The multi-split legacy lookup blocks have been separated by manufacturer, platform, range and evidence provenance.
+3. The legacy correction-ratio meaning and any permitted operating envelope have been sourced; until then it is informational only.
+4. Current database records have been mapped to exact legacy model codes and exact current manufacturer evidence.
+5. The 47 workbook conflicts and other anomalies have been triaged into resolved, accepted legacy-only, or blocked.
+6. Single-split exact pair rules are specified beyond the current Sensira/Comfora RPC.
+7. The regression register covers ACR input validation, every supported type, exact single-split pairing, multi-split complete combinations, no-match handling, accessories/technical outputs and evidence gating.
