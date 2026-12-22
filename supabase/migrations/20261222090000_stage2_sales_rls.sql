@@ -199,6 +199,113 @@ using (
     where pm.id = new_product_model_id and pm.source_status in ('verified','approved'))
 );
 
+-- The single-split RPC is SECURITY DEFINER, so it must enforce publication
+-- status itself rather than relying on underlying table RLS.
+create or replace function public.get_release1_single_split_options(
+  p_range text,
+  p_capacity_kw numeric default null
+)
+returns table (
+  range_name text,
+  cooling_capacity_kw numeric,
+  indoor_model_code text,
+  outdoor_model_code text,
+  indoor_category text,
+  outdoor_category text,
+  nominal_heating_capacity_kw numeric,
+  eer numeric,
+  cop numeric,
+  indoor_selector_code text,
+  outdoor_selector_code text,
+  compatibility_status text
+)
+language sql
+stable
+security definer
+set search_path = public, pg_temp
+as $function$
+  select pf.name, cool.value_number, indoor.model_code, outdoor.model_code,
+         indoor_cat.name, outdoor_cat.name,
+         heat.value_number, eer.value_number, cop.value_number,
+         ia.identifier_value, oa.identifier_value, rel.compatibility_status
+  from public.product_families pf
+  join public.product_models indoor
+    on indoor.family_id = pf.id
+   and indoor.product_type = 'indoor_unit'
+   and indoor.source_status in ('verified','approved')
+  join public.product_models outdoor
+    on outdoor.family_id = pf.id
+   and outdoor.product_type = 'outdoor_unit'
+   and outdoor.source_status in ('verified','approved')
+  join public.product_relationships rel
+    on rel.source_product_id = indoor.id
+   and rel.target_product_id = outdoor.id
+   and rel.relationship_type = 'compatible_outdoor_unit'
+   and rel.compatibility_status = 'confirmed'
+   and rel.source_status in ('verified','approved')
+  join public.product_categories indoor_cat
+    on indoor_cat.id = indoor.category_id and indoor_cat.name = 'Wall Mounted'
+  join public.product_categories outdoor_cat
+    on outdoor_cat.id = outdoor.category_id and outdoor_cat.name = 'Outdoor Units'
+  cross join lateral (
+    select pav.value_number
+    from public.product_attribute_values pav
+    join public.attribute_definitions ad on ad.id = pav.attribute_definition_id
+    where pav.product_model_id = indoor.id
+      and ad.attribute_key = 'nominal_cooling_capacity_kw'
+      and pav.source_status in ('verified','approved')
+    limit 1
+  ) cool
+  left join lateral (
+    select pav.value_number
+    from public.product_attribute_values pav
+    join public.attribute_definitions ad on ad.id = pav.attribute_definition_id
+    where pav.product_model_id = indoor.id
+      and ad.attribute_key = 'nominal_heating_capacity_kw'
+      and pav.source_status in ('verified','approved')
+    limit 1
+  ) heat on true
+  left join lateral (
+    select pav.value_number
+    from public.product_attribute_values pav
+    join public.attribute_definitions ad on ad.id = pav.attribute_definition_id
+    where pav.product_model_id = indoor.id
+      and ad.attribute_key = 'eer'
+      and pav.source_status in ('verified','approved')
+    limit 1
+  ) eer on true
+  left join lateral (
+    select pav.value_number
+    from public.product_attribute_values pav
+    join public.attribute_definitions ad on ad.id = pav.attribute_definition_id
+    where pav.product_model_id = indoor.id
+      and ad.attribute_key = 'cop'
+      and pav.source_status in ('verified','approved')
+    limit 1
+  ) cop on true
+  left join lateral (
+    select pi.identifier_value
+    from public.product_identifiers pi
+    where pi.product_model_id = indoor.id
+      and pi.identifier_type = 'selector_code_alias'
+      and pi.source_status in ('verified','approved')
+    limit 1
+  ) ia on true
+  left join lateral (
+    select pi.identifier_value
+    from public.product_identifiers pi
+    where pi.product_model_id = outdoor.id
+      and pi.identifier_type = 'selector_code_alias'
+      and pi.source_status in ('verified','approved')
+    limit 1
+  ) oa on true
+  where pf.manufacturer_id = '1861a667-f8f1-453e-a07f-ab8fdc5a7951'
+    and (lower(p_range) = 'all' or lower(pf.name) = lower(p_range))
+    and pf.name in ('Sensira','Comfora')
+    and (p_capacity_kw is null or cool.value_number >= p_capacity_kw)
+  order by cool.value_number, indoor.model_code;
+$function$;
+
 -- Remove broad browser write grants. Existing admin writes are explicitly restored
 -- only for the five tables used by the current administrator panels.
 revoke insert, update, delete, truncate, references, trigger
