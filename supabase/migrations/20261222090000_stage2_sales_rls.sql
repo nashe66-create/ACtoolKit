@@ -212,7 +212,8 @@ grant insert, update, delete on
   public.product_compatibility_evidence,
   public.product_compatibility_groups,
   public.product_model_compatibility_members,
-  public.product_model_replacements
+  public.product_model_replacements,
+  public.multi_split_approved_combinations
 to authenticated;
 
 -- Prevent future tables, sequences and functions from inheriting broad browser grants.
