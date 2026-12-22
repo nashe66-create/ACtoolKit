@@ -8,9 +8,12 @@ type Props = {
   onHome: () => void;
   onNavigate: (section: Section) => void;
   children: ReactNode;
+  isAdmin: boolean;
 };
 
-export default function AppLayout({ page, title, eyebrow, onHome, onNavigate, children }: Props) {
+const adminSections: Section[] = ["Model code management", "Data review", "Workbook import", "Evidence management"];
+
+export default function AppLayout({ page, title, eyebrow, onHome, onNavigate, children, isAdmin }: Props) {
   return (
     <div className="app-shell">
       <aside className="sidebar" aria-label="Main navigation">
@@ -20,7 +23,7 @@ export default function AppLayout({ page, title, eyebrow, onHome, onNavigate, ch
         </button>
         <small className="nav-label">WORKSPACE</small>
         <nav className="primary-nav" aria-label="Workspace">
-          {navigation.map(({ section, icon }) => (
+          {navigation.filter(({ section }) => isAdmin || !adminSections.includes(section)).map(({ section, icon }) => (
             <button
               key={section}
               className={page === section ? "nav-item active" : "nav-item"}
